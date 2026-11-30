@@ -11,6 +11,7 @@
 #import "FMPSDUtils.h"
 #import "FMPSDDescriptor+ColorOverlay.h"
 #import "FMPSDDescriptor+DropShadow.h"
+#import "FMPSDDescriptor+InnerShadow.h"
 #import "FMPSDTextEngineParser.h"
 #import <ImageIO/ImageIO.h>
 
@@ -128,6 +129,81 @@ NSURL *FMPSDTestImageNamed(NSString *relativePathName) {
                 XCTAssertEqualWithAccuracy(components[0], variant == 2 ? 0.4 : 0.2, 0.001);
                 XCTAssertEqualWithAccuracy(components[1], variant == 2 ? 0.4 : 0.5, 0.001);
                 XCTAssertEqualWithAccuracy(components[2], variant == 2 ? 0.4 : 0.8, 0.001);
+            }
+        }
+        [input close];
+        [output close];
+    }
+}
+
+- (void)testLayerEffectsMasterSwitch {
+    FMPSDLayer *layer = [FMPSDLayer layerWithSize:CGSizeMake(1, 1) psd:nil];
+    XCTAssertTrue(layer.layerEffectsEnabled);
+
+    [layer setInnerShadowEnabled:YES color:NULL opacity:50 angle:90 distance:5 size:5];
+    XCTAssertTrue(layer.layerEffectsEnabled);
+
+    [layer.layerEffects.attributes setObject:@(NO) forKey:@"masterFXSwitch"];
+    XCTAssertFalse(layer.layerEffectsEnabled);
+    XCTAssertTrue(layer.innerShadow.innerShadowEnabled);
+
+    [layer.layerEffects.attributes setObject:@(YES) forKey:@"masterFXSwitch"];
+    XCTAssertTrue(layer.layerEffectsEnabled);
+}
+
+- (void)testInnerShadowRoundTrip {
+    for (NSUInteger variant = 0; variant < 4; variant++) {
+        FMPSDLayer *layer = [FMPSDLayer layerWithSize:CGSizeMake(1, 1) psd:nil];
+        layer.layerName = @"Inner Shadow";
+        XCTAssertFalse(layer.hasInnerShadow);
+        XCTAssertNil(layer.innerShadow);
+
+        CGColorRef color = CGColorCreateGenericRGB(0.1, 0.3, 0.9, 1.0);
+        BOOL enabled = variant != 1;
+        [layer setInnerShadowEnabled:enabled color:variant == 3 ? NULL : color opacity:42 angle:135 distance:6 size:9];
+        if (variant == 2) {
+            [layer setDropShadowEnabled:YES color:color opacity:60 angle:120 distance:8 size:4];
+            [layer setColorOverlayEnabled:YES color:color opacity:25];
+            [layer.innerShadow.attributes setObject:@"Scrn" forKey:@"Md  "];
+        }
+        CGColorRelease(color);
+
+        FMPSDStream *output = [FMPSDStream PSDStreamForWritingToMemory];
+        [layer writeLayerInfoToStream:output];
+        FMPSDStream *input = [FMPSDStream PSDStreamForReadingData:output.outputData];
+        NSError *error = nil;
+        FMPSDLayer *readLayer = [FMPSDLayer layerWithStream:input psd:nil error:&error];
+        XCTAssertNotNil(readLayer, @"%@", error);
+
+        FMPSDDescriptor *irsh = readLayer.innerShadow;
+        XCTAssertNotNil(irsh);
+        XCTAssertEqual(readLayer.hasInnerShadow, enabled);
+        XCTAssertEqual(irsh.innerShadowEnabled, enabled);
+        XCTAssertEqual(irsh.innerShadowBlendMode, variant == 2 ? 'scrn' : 'mul ');
+        XCTAssertEqualWithAccuracy(irsh.innerShadowOpacity, 42, 0.001);
+        XCTAssertFalse(irsh.innerShadowUsesGlobalLight);
+        XCTAssertEqualWithAccuracy(irsh.innerShadowAngle, 135, 0.001);
+        XCTAssertEqualWithAccuracy(irsh.innerShadowDistance, 6, 0.001);
+        XCTAssertEqualWithAccuracy(irsh.innerShadowChoke, 0, 0.001);
+        XCTAssertEqualWithAccuracy(irsh.innerShadowSize, 9, 0.001);
+
+        XCTAssertEqual(readLayer.hasDropShadow, variant == 2);
+        XCTAssertEqual(readLayer.hasColorOverlay, variant == 2);
+        if (variant == 2) {
+            XCTAssertEqualWithAccuracy(readLayer.dropShadow.dropShadowDistance, 8, 0.001);
+        }
+
+        CGColorRef readColor = irsh.innerShadowColor;
+        if (variant == 3) {
+            XCTAssertTrue(readColor == NULL);
+        }
+        else {
+            XCTAssertTrue(readColor != NULL);
+            if (readColor) {
+                const CGFloat *components = CGColorGetComponents(readColor);
+                XCTAssertEqualWithAccuracy(components[0], 0.1, 0.001);
+                XCTAssertEqualWithAccuracy(components[1], 0.3, 0.001);
+                XCTAssertEqualWithAccuracy(components[2], 0.9, 0.001);
             }
         }
         [input close];

@@ -238,7 +238,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
         [stream writeChars:(char *)cstr length:len];
     }
     else {
-        [stream writePSDStringOrFourByteID:classId == 'DrSh' ? 'Mltp' : 'Nrml'];
+        [stream writePSDStringOrFourByteID:(classId == 'DrSh' || classId == 'IrSh') ? 'Mltp' : 'Nrml'];
     }
 
     // Clr  - Objc (color descriptor)
@@ -276,9 +276,17 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
 }
 
 - (void)writeDropShadowDescriptorToStream:(FMPSDStream *)stream {
-    FMPSDDescriptor *drsh = [self dropShadow];
-    NSDictionary *attrs = [drsh attributes];
-    [self writeEffectDescriptor:drsh classId:'DrSh' additionalItemCount:5 toStream:stream];
+    [self writeShadowDescriptor:[self dropShadow] classId:'DrSh' toStream:stream];
+}
+
+- (void)writeInnerShadowDescriptorToStream:(FMPSDStream *)stream {
+    [self writeShadowDescriptor:[self innerShadow] classId:'IrSh' toStream:stream];
+}
+
+// Drop shadows (DrSh) and inner shadows (IrSh) share the same descriptor layout.
+- (void)writeShadowDescriptor:(FMPSDDescriptor *)shadow classId:(uint32_t)classId toStream:(FMPSDStream *)stream {
+    NSDictionary *attrs = [shadow attributes];
+    [self writeEffectDescriptor:shadow classId:classId additionalItemCount:5 toStream:stream];
 
     // uglg - bool (use global light)
     [stream writePSDStringOrFourByteID:'uglg'];
@@ -319,9 +327,13 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
 
     // Count supported effects, including disabled effects.
     BOOL hasDrSh = [[_layerEffects attributes] objectForKey:@"DrSh"] != nil;
+    BOOL hasIrSh = [self innerShadow] != nil;
     BOOL hasSoFi = [self colorOverlay] != nil;
     uint32_t effectCount = hasSoFi ? 1 : 0;
     if (hasDrSh) {
+        effectCount++;
+    }
+    if (hasIrSh) {
         effectCount++;
     }
     [stream writeInt32:effectCount];
@@ -333,6 +345,11 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
         [stream writeInt32:'Objc'];
         // Write the descriptor
         [self writeDropShadowDescriptorToStream:stream];
+    }
+    if (hasIrSh) {
+        [stream writePSDStringOrFourByteID:'IrSh'];
+        [stream writeInt32:'Objc'];
+        [self writeInnerShadowDescriptorToStream:stream];
     }
     if (hasSoFi) {
         [stream writePSDStringOrFourByteID:'SoFi'];
@@ -530,7 +547,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
         free(buffer);
 
         // Layer effects (lfx2)
-        if ([self dropShadow] || [self colorOverlay]) {
+        if ([self dropShadow] || [self innerShadow] || [self colorOverlay]) {
             [extraDataStream writeInt32:'8BIM'];
             [extraDataStream writeInt32:'lfx2'];
 
@@ -1972,6 +1989,15 @@ invalidData:
     [[_layerEffects attributes] setObject:drsh forKey:@"DrSh"];
 }
 
+- (BOOL)layerEffectsEnabled {
+    NSNumber *masterSwitch = [[_layerEffects attributes] objectForKey:@"masterFXSwitch"];
+    if (masterSwitch) {
+        return [masterSwitch boolValue];
+    }
+
+    return YES;
+}
+
 - (BOOL)hasDropShadow {
     if (!_layerEffects) {
         return NO;
@@ -1995,7 +2021,78 @@ invalidData:
     if (drsh && [drsh isKindOfClass:[FMPSDDescriptor class]]) {
         return drsh;
     }
-    
+
+    return nil;
+}
+
+- (void)setInnerShadowEnabled:(BOOL)enabled color:(CGColorRef)color opacity:(double)opacity angle:(double)angle distance:(double)distance size:(double)size {
+
+    if (!_layerEffects) {
+        _layerEffects = [[FMPSDDescriptor alloc] init];
+        [_layerEffects setAttributes:[NSMutableDictionary dictionary]];
+    }
+
+    FMPSDDescriptor *irsh = [[FMPSDDescriptor alloc] init];
+    [irsh setAttributes:[NSMutableDictionary dictionary]];
+
+    [[irsh attributes] setObject:@(enabled) forKey:@"enab"];
+    [[irsh attributes] setObject:@"Mltp" forKey:@"Md  "]; // Multiply blend mode
+    [[irsh attributes] setObject:@(opacity) forKey:@"Opct"];
+    [[irsh attributes] setObject:@(NO) forKey:@"uglg"]; // Don't use global light
+    [[irsh attributes] setObject:@(angle) forKey:@"lagl"];
+    [[irsh attributes] setObject:@(distance) forKey:@"Dstn"];
+    [[irsh attributes] setObject:@(0.0) forKey:@"Ckmt"]; // Choke
+    [[irsh attributes] setObject:@(size) forKey:@"blur"];
+
+    if (color) {
+        const CGFloat *components = CGColorGetComponents(color);
+        NSUInteger numComponents = CGColorGetNumberOfComponents(color);
+
+        FMPSDDescriptor *colorDesc = [[FMPSDDescriptor alloc] init];
+        [colorDesc setAttributes:[NSMutableDictionary dictionary]];
+
+        if (numComponents >= 3) {
+            [[colorDesc attributes] setObject:@(components[0] * 255.0) forKey:@"Rd  "];
+            [[colorDesc attributes] setObject:@(components[1] * 255.0) forKey:@"Grn "];
+            [[colorDesc attributes] setObject:@(components[2] * 255.0) forKey:@"Bl  "];
+        }
+        else {
+            // Grayscale
+            [[colorDesc attributes] setObject:@(components[0] * 255.0) forKey:@"Rd  "];
+            [[colorDesc attributes] setObject:@(components[0] * 255.0) forKey:@"Grn "];
+            [[colorDesc attributes] setObject:@(components[0] * 255.0) forKey:@"Bl  "];
+        }
+
+        [[irsh attributes] setObject:colorDesc forKey:@"Clr "];
+    }
+
+    [[_layerEffects attributes] setObject:irsh forKey:@"IrSh"];
+}
+
+- (BOOL)hasInnerShadow {
+    if (!_layerEffects) {
+        return NO;
+    }
+
+    FMPSDDescriptor *irsh = [[_layerEffects attributes] objectForKey:@"IrSh"];
+    if (irsh && [irsh isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[irsh attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+
+    return NO;
+}
+
+- (FMPSDDescriptor *)innerShadow {
+    if (!_layerEffects) {
+        return nil;
+    }
+
+    FMPSDDescriptor *irsh = [[_layerEffects attributes] objectForKey:@"IrSh"];
+    if (irsh && [irsh isKindOfClass:[FMPSDDescriptor class]]) {
+        return irsh;
+    }
+
     return nil;
 }
 

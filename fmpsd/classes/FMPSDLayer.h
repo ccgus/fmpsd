@@ -72,10 +72,19 @@
 @property CGImageRef image;
 @property (retain) FMPSDDescriptor *layerEffects;
 
+// The layer's master "Effects" visibility switch (masterFXSwitch). When this is NO, Photoshop hides all of the
+// layer's effects, even ones whose own enab flag is YES. Defaults to YES when the file doesn't specify it.
+- (BOOL)layerEffectsEnabled;
+
 - (BOOL)hasDropShadow;
 - (FMPSDDescriptor *)dropShadow;
 
 - (void)setDropShadowEnabled:(BOOL)enabled color:(CGColorRef)color opacity:(double)opacity angle:(double)angle distance:(double)distance size:(double)size;
+
+// Inner Shadow uses an IrSh descriptor. Opacity is a percentage (0–100).
+- (BOOL)hasInnerShadow;
+- (FMPSDDescriptor *)innerShadow;
+- (void)setInnerShadowEnabled:(BOOL)enabled color:(CGColorRef)color opacity:(double)opacity angle:(double)angle distance:(double)distance size:(double)size;
 
 // Color Overlay uses an SoFi descriptor. Opacity is a percentage (0–100).
 - (BOOL)hasColorOverlay;
