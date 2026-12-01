@@ -11,6 +11,7 @@
 #import <CoreImage/CoreImage.h>
 #import "FMPSDStream.h"
 #import "FMPSDDescriptor.h"
+#import "FMPSDVectorShape.h"
 
 @class FMPSD;
 
@@ -71,6 +72,16 @@
 @property (retain) NSDictionary *textProperties;
 @property CGImageRef image;
 @property (retain) FMPSDDescriptor *layerEffects;
+
+// Fill opacity ('iOpa'), 0–255. This fades the layer's content but not its effects. Defaults to 255.
+@property (assign) uint8_t fillOpacity;
+
+// The vector mask, fill, stroke, and live shape info for shape layers. This can also be set for a regular layer that
+// only has a vector mask, or a fill layer without one, so check -isShape.
+@property (retain) FMPSDVectorShape *vectorShape;
+
+// YES if this layer is a Photoshop shape layer: a fill layer with a vector mask.
+- (BOOL)isShape;
 
 // The layer's master "Effects" visibility switch (masterFXSwitch). When this is NO, Photoshop hides all of the
 // layer's effects, even ones whose own enab flag is YES. Defaults to YES when the file doesn't specify it.

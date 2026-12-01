@@ -34,6 +34,7 @@
     self = [super init];
     if (self != nil) {
         _attributes = [NSMutableDictionary dictionary];
+        _units = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -393,6 +394,7 @@
                 debug(@"location: %f / %@ / %@", location, attKey, FMPSDStringForHFSTypeCode(unitType));
                 
                 [[self attributes] setObject:@(location) forKey:attKey];
+                [[self units] setObject:@(unitType) forKey:attKey];
                 
             }
             else if (tag == 'TEXT') {

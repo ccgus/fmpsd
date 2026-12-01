@@ -99,6 +99,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
     if (self != nil) {
         _visible = YES;
         _opacity = 255;
+        _fillOpacity = 255;
         _blendMode = 'norm';
     }
 	return self;
@@ -1178,6 +1179,88 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 [self setIsText:YES];
                 
             }
+            else if (tag == 'iOpa') { // fill opacity.
+                long fillOpacityStartLocation = [stream location];
+                _fillOpacity = [stream readInt8];
+                [stream seekToLocation:fillOpacityStartLocation + sigSize];
+            }
+            else if (tag == 'vmsk' || tag == 'vsms') { // vector mask, 'vsms' is what CS6 and later write.
+                long vectorStartLocation = [stream location];
+                
+                if (!_vectorShape) {
+                    _vectorShape = [FMPSDVectorShape new];
+                }
+                
+                // A file can have both. They should be the same, so we just use the first one.
+                if (![_vectorShape hasPath]) {
+                    [_vectorShape readPathFromStream:stream length:sigSize psd:_psd];
+                }
+                
+                [stream seekToLocation:vectorStartLocation + sigSize];
+            }
+            else if (tag == 'vscg' || tag == 'SoCo' || tag == 'GdFl' || tag == 'PtFl') {
+                // Fill content. 'vscg' (CS6 and later) has the fill type as a key, then the version and descriptor.
+                // The older blocks are only the version and descriptor.
+                long fillStartLocation = [stream location];
+                
+                uint32_t fillKey = tag;
+                if (tag == 'vscg') {
+                    fillKey = [stream readInt32];
+                }
+                
+                uint32_t fillDescriptorVersion = [stream readInt32];
+                FMUnused(fillDescriptorVersion);
+                
+                // We don't read the pattern data in 'PtFl', so there's no need to read the descriptor.
+                FMPSDDescriptor *fillDescriptor = (fillKey == 'PtFl') ? nil : [FMPSDDescriptor descriptorWithStream:stream psd:_psd];
+                
+                if (!_vectorShape) {
+                    _vectorShape = [FMPSDVectorShape new];
+                }
+                
+                if (![_vectorShape hasFill]) {
+                    [_vectorShape loadFillDescriptor:fillDescriptor key:fillKey];
+                }
+                
+                [stream seekToLocation:fillStartLocation + sigSize];
+            }
+            else if (tag == 'vstk') { // vector stroke.
+                long strokeStartLocation = [stream location];
+                
+                uint32_t strokeDescriptorVersion = [stream readInt32];
+                FMUnused(strokeDescriptorVersion);
+                
+                FMPSDDescriptor *strokeDescriptor = [FMPSDDescriptor descriptorWithStream:stream psd:_psd];
+                
+                if (strokeDescriptor) {
+                    if (!_vectorShape) {
+                        _vectorShape = [FMPSDVectorShape new];
+                    }
+                    [_vectorShape loadStrokeDescriptor:strokeDescriptor];
+                }
+                
+                [stream seekToLocation:strokeStartLocation + sigSize];
+            }
+            else if (tag == 'vogk') { // vector origination data, the live shapes.
+                long originStartLocation = [stream location];
+                
+                uint32_t originVersion = [stream readInt32];
+                FMUnused(originVersion);
+                
+                uint32_t originDescriptorVersion = [stream readInt32];
+                FMUnused(originDescriptorVersion);
+                
+                FMPSDDescriptor *originDescriptor = [FMPSDDescriptor descriptorWithStream:stream psd:_psd];
+                
+                if (originDescriptor) {
+                    if (!_vectorShape) {
+                        _vectorShape = [FMPSDVectorShape new];
+                    }
+                    [_vectorShape loadOriginationDescriptor:originDescriptor psd:_psd];
+                }
+                
+                [stream seekToLocation:originStartLocation + sigSize];
+            }
             else {
                 [stream skipLength:sigSize];
             }
@@ -1885,6 +1968,10 @@ invalidData:
     CGImageDestinationAddImage(destination, _image, (__bridge CFDictionaryRef)[NSDictionary dictionary]);
     CGImageDestinationFinalize(destination);
     CFRelease(destination);
+}
+
+- (BOOL)isShape {
+    return [_vectorShape hasPath] && [_vectorShape hasFill] && !_isGroup && !_isText;
 }
 
 - (void)printTree:(NSString*)spacing {

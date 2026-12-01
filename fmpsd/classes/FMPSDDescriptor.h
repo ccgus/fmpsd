@@ -17,6 +17,9 @@
 @property (weak) FMPSD *psd;
 @property (strong) NSMutableDictionary *attributes;
 
+// The unit type ('#Pxl', '#Pnt', '#Prc', etc) of each unit float ('UntF') attribute, as an NSNumber, keyed the same as attributes.
+@property (strong) NSMutableDictionary *units;
+
 @property (strong) NSString *name;
 @property (assign) uint32_t classId;
 @property (strong) NSString *classIdString;
