@@ -171,7 +171,7 @@ static void FMPSDVectorShapeAddSubpathToPath(FMPSDVectorSubpath *subpath, CGMuta
         _strokeMiterLimit    = 100.0;
         _strokeAlignment     = FMPSDVectorShapeStrokeAlignmentInside;
         _fillGradientScale   = 1.0;
-        _fillGradientAngle   = 90.0;
+        _fillGradientAngle   = 0.0;
         _fillGradientAlignedWithLayer = YES;
     }
     return self;
@@ -404,7 +404,7 @@ static void FMPSDVectorShapeAddSubpathToPath(FMPSDVectorSubpath *subpath, CGMuta
             [self setFillGradientType:FMPSDVectorShapeGradientTypeLinear];
         }
 
-        [self setFillGradientAngle:FMPSDVectorShapeDouble(atts, @"Angl", 90.0)];
+        [self setFillGradientAngle:FMPSDVectorShapeDouble(atts, @"Angl", 0.0)]; // Photoshop leaves Angl out when it's 0.
         [self setFillGradientScale:FMPSDVectorShapeDouble(atts, @"Scl ", 100.0) / 100.0];
         [self setFillGradientReversed:[[atts objectForKey:@"Rvrs"] boolValue]];
 
