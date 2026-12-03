@@ -1732,10 +1732,10 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
         uint16_t *pixels = CGBitmapContextGetData(ctx);
         size_t stride = CGBitmapContextGetBytesPerRow(ctx) / sizeof(uint16_t);
         
-        if (isGrayscale) {
+        if (isGrayscale || isCMYK) {
             
             // Channel 0 is gray. Convert it through its profile into the RGB context, then premultiply by the alpha plane.
-            if (r) {
+            if (isGrayscale && r) {
                 NSData *grayData = [NSData dataWithBytes:r length:(size_t)_width * _height * 2];
                 CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)grayData);
                 CGImageRef grayImage = CGImageCreate(_width, _height, 16, 16, (size_t)_width * 2, [_psd sourceGrayscaleColorSpace], (CGBitmapInfo)kCGImageAlphaNone | kCGBitmapByteOrder16Big, provider, nil, NO, kCGRenderingIntentDefault);
@@ -1749,13 +1749,47 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
                 CGImageRelease(grayImage);
             }
             
+            BOOL hasColor = isCMYK || r;
+            
+            if (isCMYK) {
+                
+                // Interleave the planes, which are stored inverted (0 = 100% ink), and flip them back around. A missing
+                // plane means no ink. Then let CG convert through the document's CMYK profile.
+                size_t n = (size_t)_width * _height;
+                NSMutableData *cmykData = [NSMutableData dataWithLength:n * 8];
+                uint16_t *cmyk = [cmykData mutableBytes];
+                
+                dispatch_apply(_height, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^(size_t row) {
+                    char *planes[] = {r, g, b, k};
+                    for (size_t x = 0; x < (size_t)_width; x++) {
+                        size_t planeLoc = row * _width + x;
+                        for (size_t channel = 0; channel < 4; channel++) {
+                            char *plane = planes[channel];
+                            uint16_t value = plane ? ((uint16_t)(uint8_t)plane[planeLoc * 2] << 8) | (uint8_t)plane[planeLoc * 2 + 1] : UINT16_MAX;
+                            cmyk[planeLoc * 4 + channel] = UINT16_MAX - value;
+                        }
+                    }
+                });
+                
+                CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)cmykData);
+                CGImageRef cmykImage = CGImageCreate(_width, _height, 16, 64, (size_t)_width * 8, [_psd sourceCMYKColorSpace], (CGBitmapInfo)kCGImageAlphaNone | kCGBitmapByteOrder16Host, provider, nil, NO, kCGRenderingIntentDefault);
+                CGDataProviderRelease(provider);
+                if (!cmykImage) {
+                    CGContextRelease(ctx);
+                    return NO;
+                }
+                CGContextSetBlendMode(ctx, kCGBlendModeCopy);
+                CGContextDrawImage(ctx, CGRectMake(0, 0, _width, _height), cmykImage);
+                CGImageRelease(cmykImage);
+            }
+            
             dispatch_apply(_height, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^(size_t row) {
                 for (size_t x = 0; x < (size_t)_width; x++) {
                     size_t offset = (row * _width + x) * 2;
                     uint16_t alpha = a ? ((uint16_t)(uint8_t)a[offset] << 8) | (uint8_t)a[offset + 1] : UINT16_MAX;
                     uint16_t *pixel = pixels + row * stride + x * 4;
                     for (size_t channel = 0; channel < 3; channel++) {
-                        pixel[channel] = r ? ((uint32_t)pixel[channel] * alpha + 32767) / UINT16_MAX : 0;
+                        pixel[channel] = hasColor ? ((uint32_t)pixel[channel] * alpha + 32767) / UINT16_MAX : 0;
                     }
                     pixel[3] = alpha;
                 }

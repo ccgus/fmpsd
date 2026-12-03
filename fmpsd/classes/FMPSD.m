@@ -429,7 +429,7 @@ BOOL FMPSDPrintDebugInfo = NO;
     
     BOOL supportedMode = (_colorMode == FMPSDRGBMode && (_depth == 8 || _depth == 16 || _depth == 32)) ||
                          (_colorMode == FMPSDGrayscaleMode && (_depth == 8 || _depth == 16)) ||
-                         (_colorMode == FMPSDCMYKMode && _depth == 8);
+                         (_colorMode == FMPSDCMYKMode && (_depth == 8 || _depth == 16));
 
     if (!supportedMode) {
         NSLog(@"Unsupported color mode (%d)", _colorMode);
