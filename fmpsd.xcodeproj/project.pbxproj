@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		335F2A5DF473CB1FE1F7C263 /* FMPSDDescriptor+DropShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */; };
-		F04C02000000000000000001 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 		467BE765182B258D008D7645 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 467BE764182B258D008D7645 /* Accelerate.framework */; };
 		AEB344A817BE3ECB00335650 /* FMPSDTextEngineParser.m in Sources */ = {isa = PBXBuildFile; fileRef = AEB344A717BE3ECB00335650 /* FMPSDTextEngineParser.m */; };
 		CC16D874221B659A001646EB /* FMPSDPackBits.m in Sources */ = {isa = PBXBuildFile; fileRef = CC16D873221B659A001646EB /* FMPSDPackBits.m */; };
@@ -20,7 +19,6 @@
 		CC2F3EB33071805000E74499 /* FMPSDLayer.m in Sources */ = {isa = PBXBuildFile; fileRef = CC4381AE177251AF009D82C3 /* FMPSDLayer.m */; };
 		CC2F3EB43071805000E74499 /* FMPSDUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = CC4381B2177251AF009D82C3 /* FMPSDUtils.m */; };
 		CC2F3EB53071805000E74499 /* FMPSDDescriptor+DropShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */; };
-		F04C02000000000000000002 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 		CC2F3EB63071805000E74499 /* FMPSDStream.m in Sources */ = {isa = PBXBuildFile; fileRef = CC4381B0177251AF009D82C3 /* FMPSDStream.m */; };
 		CC2F3EB73071805000E74499 /* FMPSDTextEngineParser.m in Sources */ = {isa = PBXBuildFile; fileRef = AEB344A717BE3ECB00335650 /* FMPSDTextEngineParser.m */; };
 		CC2F3EBA3071BD0F00E74499 /* tests.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = CC2F3EB93071BD0F00E74499 /* tests.xctestplan */; };
@@ -33,11 +31,17 @@
 		CC4381BA17725E6D009D82C3 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC4381B917725E6C009D82C3 /* Cocoa.framework */; };
 		CC4381BC17725E78009D82C3 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC4381BB17725E78009D82C3 /* QuartzCore.framework */; };
 		CC6097181995418E00B5B6C0 /* FMABR.m in Sources */ = {isa = PBXBuildFile; fileRef = CC6097171995418E00B5B6C0 /* FMABR.m */; };
+		CCD7C5FA30C1C96C00F15396 /* FMPSDVectorShape.m in Sources */ = {isa = PBXBuildFile; fileRef = CCD7C5F930C1C96C00F15396 /* FMPSDVectorShape.m */; };
+		CCD7C5FB30C1C96C00F15396 /* FMPSDVectorShape.m in Sources */ = {isa = PBXBuildFile; fileRef = CCD7C5F930C1C96C00F15396 /* FMPSDVectorShape.m */; };
+		CCD7C5FE30C1C97C00F15396 /* FMPSDGradient.m in Sources */ = {isa = PBXBuildFile; fileRef = CCD7C5FD30C1C97C00F15396 /* FMPSDGradient.m */; };
+		CCD7C5FF30C1C97C00F15396 /* FMPSDGradient.m in Sources */ = {isa = PBXBuildFile; fileRef = CCD7C5FD30C1C97C00F15396 /* FMPSDGradient.m */; };
 		CCF682FB17724EB800478D7A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CCF682FA17724EB800478D7A /* Foundation.framework */; };
 		CCF682FE17724EB800478D7A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = CCF682FD17724EB800478D7A /* main.m */; };
 		CCF6830217724EB800478D7A /* fmpsd.1 in CopyFiles */ = {isa = PBXBuildFile; fileRef = CCF6830117724EB800478D7A /* fmpsd.1 */; };
 		F04C01000000000000000001 /* FMPSDDescriptor+ColorOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */; };
 		F04C01000000000000000002 /* FMPSDDescriptor+ColorOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */; };
+		F04C02000000000000000001 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
+		F04C02000000000000000002 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -78,16 +82,20 @@
 		CC4381BB17725E78009D82C3 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		CC6097161995418E00B5B6C0 /* FMABR.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = FMABR.h; path = fmpsd/classes/FMABR.h; sourceTree = "<group>"; };
 		CC6097171995418E00B5B6C0 /* FMABR.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = FMABR.m; path = fmpsd/classes/FMABR.m; sourceTree = "<group>"; };
+		CCD7C5F830C1C96C00F15396 /* FMPSDVectorShape.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = FMPSDVectorShape.h; path = classes/FMPSDVectorShape.h; sourceTree = "<group>"; };
+		CCD7C5F930C1C96C00F15396 /* FMPSDVectorShape.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = FMPSDVectorShape.m; path = classes/FMPSDVectorShape.m; sourceTree = "<group>"; };
+		CCD7C5FC30C1C97C00F15396 /* FMPSDGradient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = FMPSDGradient.h; path = classes/FMPSDGradient.h; sourceTree = "<group>"; };
+		CCD7C5FD30C1C97C00F15396 /* FMPSDGradient.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = FMPSDGradient.m; path = classes/FMPSDGradient.m; sourceTree = "<group>"; };
 		CCF682F717724EB800478D7A /* fmpsd */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = fmpsd; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCF682FA17724EB800478D7A /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		CCF682FD17724EB800478D7A /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		CCF6830017724EB800478D7A /* fmpsd-Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "fmpsd-Prefix.pch"; sourceTree = "<group>"; };
 		CCF6830117724EB800478D7A /* fmpsd.1 */ = {isa = PBXFileReference; lastKnownFileType = text.man; path = fmpsd.1; sourceTree = "<group>"; };
 		EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+DropShadow.m"; path = "classes/FMPSDDescriptor+DropShadow.m"; sourceTree = "<group>"; };
-		F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+InnerShadow.h"; path = "classes/FMPSDDescriptor+InnerShadow.h"; sourceTree = "<group>"; };
-		F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+InnerShadow.m"; path = "classes/FMPSDDescriptor+InnerShadow.m"; sourceTree = "<group>"; };
 		F04C01000000000000000003 /* FMPSDDescriptor+ColorOverlay.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+ColorOverlay.h"; path = "classes/FMPSDDescriptor+ColorOverlay.h"; sourceTree = "<group>"; };
 		F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+ColorOverlay.m"; path = "classes/FMPSDDescriptor+ColorOverlay.m"; sourceTree = "<group>"; };
+		F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+InnerShadow.h"; path = "classes/FMPSDDescriptor+InnerShadow.h"; sourceTree = "<group>"; };
+		F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+InnerShadow.m"; path = "classes/FMPSDDescriptor+InnerShadow.m"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -177,6 +185,8 @@
 				EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */,
 				F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */,
 				F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */,
+				CCD7C5FC30C1C97C00F15396 /* FMPSDGradient.h */,
+				CCD7C5FD30C1C97C00F15396 /* FMPSDGradient.m */,
 				CC4381AD177251AF009D82C3 /* FMPSDLayer.h */,
 				CC4381AE177251AF009D82C3 /* FMPSDLayer.m */,
 				CC16D872221B659A001646EB /* FMPSDPackBits.h */,
@@ -187,6 +197,8 @@
 				AEB344A717BE3ECB00335650 /* FMPSDTextEngineParser.m */,
 				CC4381B1177251AF009D82C3 /* FMPSDUtils.h */,
 				CC4381B2177251AF009D82C3 /* FMPSDUtils.m */,
+				CCD7C5F830C1C96C00F15396 /* FMPSDVectorShape.h */,
+				CCD7C5F930C1C96C00F15396 /* FMPSDVectorShape.m */,
 				CCF682FD17724EB800478D7A /* main.m */,
 				CCF682FF17724EB800478D7A /* Supporting Files */,
 			);
@@ -294,6 +306,8 @@
 				CC2F3EB03071805000E74499 /* FMABR.m in Sources */,
 				CC2F3EB13071805000E74499 /* FMPSDDescriptor.m in Sources */,
 				CC2F3EB23071805000E74499 /* FMPSDPackBits.m in Sources */,
+				CCD7C5FA30C1C96C00F15396 /* FMPSDVectorShape.m in Sources */,
+				CCD7C5FE30C1C97C00F15396 /* FMPSDGradient.m in Sources */,
 				CC2F3EB33071805000E74499 /* FMPSDLayer.m in Sources */,
 				CC2F3EB43071805000E74499 /* FMPSDUtils.m in Sources */,
 				CC2F3EB53071805000E74499 /* FMPSDDescriptor+DropShadow.m in Sources */,
@@ -313,6 +327,8 @@
 				CC16D874221B659A001646EB /* FMPSDPackBits.m in Sources */,
 				CC4381B3177251AF009D82C3 /* FMPSD.m in Sources */,
 				CC4381B5177251AF009D82C3 /* FMPSDDescriptor.m in Sources */,
+				CCD7C5FB30C1C96C00F15396 /* FMPSDVectorShape.m in Sources */,
+				CCD7C5FF30C1C97C00F15396 /* FMPSDGradient.m in Sources */,
 				CC4381B6177251AF009D82C3 /* FMPSDLayer.m in Sources */,
 				CC4381B7177251AF009D82C3 /* FMPSDStream.m in Sources */,
 				CC4381B8177251AF009D82C3 /* FMPSDUtils.m in Sources */,

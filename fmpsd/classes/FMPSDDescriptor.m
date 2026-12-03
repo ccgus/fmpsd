@@ -496,4 +496,13 @@
     return [NSString stringWithFormat:@"%@:\n%@", [super description], [self attributes]];
 }
 
+- (CGFloat)encodedColorComponent:(CGFloat)component {
+    
+    if (_psd) {
+        return [_psd encodedColorComponent:component];
+    }
+    
+    return component;
+}
+
 @end

@@ -461,14 +461,14 @@ static void FMPSDGradientAddMidpointLocations(FMPSDGradientPoint *points, NSUInt
     NSString *classId = FMPSDStringForHFSTypeCode([colorDesc classId]);
     
     if ([c objectForKey:@"redFloat"]) { // Newer versions of Photoshop can write 0..1 floats.
-        rgb[0] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"redFloat"] doubleValue]];
-        rgb[1] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"greenFloat"] doubleValue]];
-        rgb[2] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"blueFloat"] doubleValue]];
+        rgb[0] = [colorDesc encodedColorComponent:[[c objectForKey:@"redFloat"] doubleValue]];
+        rgb[1] = [colorDesc encodedColorComponent:[[c objectForKey:@"greenFloat"] doubleValue]];
+        rgb[2] = [colorDesc encodedColorComponent:[[c objectForKey:@"blueFloat"] doubleValue]];
     }
     else if ([c objectForKey:@"Rd  "]) { // 'RGBC'
-        rgb[0] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Rd  "] doubleValue] / 255.0];
-        rgb[1] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Grn "] doubleValue] / 255.0];
-        rgb[2] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Bl  "] doubleValue] / 255.0];
+        rgb[0] = [colorDesc encodedColorComponent:[[c objectForKey:@"Rd  "] doubleValue] / 255.0];
+        rgb[1] = [colorDesc encodedColorComponent:[[c objectForKey:@"Grn "] doubleValue] / 255.0];
+        rgb[2] = [colorDesc encodedColorComponent:[[c objectForKey:@"Bl  "] doubleValue] / 255.0];
     }
     else if ([c objectForKey:@"H   "]) { // 'HSBC', hue in degrees, saturation and brightness in percent.
         CGFloat h = fmod([[c objectForKey:@"H   "] doubleValue], 360.0);
@@ -495,7 +495,7 @@ static void FMPSDGradientAddMidpointLocations(FMPSDGradientPoint *points, NSUInt
         }
         
         for (int j = 0; j < 3; j++) {
-            rgb[j] = [[colorDesc psd] encodedColorComponent:rgb[j]];
+            rgb[j] = [colorDesc encodedColorComponent:rgb[j]];
         }
     }
     else if ([c objectForKey:@"Gry "]) { // 'Grsc', percent of ink, so 100 is black.

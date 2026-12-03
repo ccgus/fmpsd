@@ -30,4 +30,8 @@
 
 + (id)descriptorWithStream:(FMPSDStream*)stream psd:(FMPSD*)psd;
 
+// Converts a color component for the document's encoding (32 bit documents store linear values).
+// Without a document the component is returned unchanged.
+- (CGFloat)encodedColorComponent:(CGFloat)component;
+
 @end

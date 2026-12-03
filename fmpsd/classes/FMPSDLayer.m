@@ -50,6 +50,8 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
 @property (strong) NSMutableArray *packedDatas;
 @property (strong) NSMutableArray *readPlaneDatas;
 - (BOOL)readLayerInfo:(FMPSDStream*)stream error:(NSError *__autoreleasing *)err;
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream;
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream taggedBlockSignature:(uint32_t)signature key:(uint32_t)key;
 @end
 
 @implementation FMPSDLayer
@@ -857,6 +859,25 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
     }
 }
 
+// A layer read without a document (psd:nil) uses regular PSD length sizes, not PSB ones.
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream {
+    
+    if (_psd) {
+        return [_psd readLengthFromStream:stream];
+    }
+    
+    return [stream readInt32];
+}
+
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream taggedBlockSignature:(uint32_t)signature key:(uint32_t)key {
+    
+    if (_psd) {
+        return [_psd readLengthFromStream:stream taggedBlockSignature:signature key:key];
+    }
+    
+    return [stream readInt32];
+}
+
 - (BOOL)readLayerInfo:(FMPSDStream*)stream error:(NSError *__autoreleasing *)err {
     uint32_t sig;
     
@@ -887,7 +908,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
     
     for (int chCount = 0; chCount < _channels; chCount++) {
         int16_t chandId = [stream readInt16];
-        uint64_t chanLen = [_psd readLengthFromStream:stream]; // 8 bytes in PSB files.
+        uint64_t chanLen = [self readLengthFromStream:stream]; // 8 bytes in PSB files.
         
         if (chanLen > UINT32_MAX) {
             return NO;
@@ -1040,7 +1061,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
             
             FMPSDCheck8BIMSig(sig, stream, err);
             uint32_t tag  = [stream readInt32];
-            uint64_t longSigSize = [_psd readLengthFromStream:stream taggedBlockSignature:sig key:tag]; // Some blocks have 8 byte lengths in PSB files.
+            uint64_t longSigSize = [self readLengthFromStream:stream taggedBlockSignature:sig key:tag]; // Some blocks have 8 byte lengths in PSB files.
             if (longSigSize > UINT32_MAX) {
                 return NO;
             }
