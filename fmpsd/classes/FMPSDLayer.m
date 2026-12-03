@@ -887,7 +887,11 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
     
     for (int chCount = 0; chCount < _channels; chCount++) {
         int16_t chandId = [stream readInt16];
-        uint32_t chanLen = [stream readInt32];
+        uint64_t chanLen = [_psd readLengthFromStream:stream]; // 8 bytes in PSB files.
+        
+        if (chanLen > UINT32_MAX) {
+            return NO;
+        }
         
         // –1 = transparency mask; –2 = user supplied layer mask
         _channelIds[chCount]    = chandId;
@@ -1036,7 +1040,11 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
             
             FMPSDCheck8BIMSig(sig, stream, err);
             uint32_t tag  = [stream readInt32];
-            uint32_t sigSize = [stream readInt32];
+            uint64_t longSigSize = [_psd readLengthFromStream:stream taggedBlockSignature:sig key:tag]; // Some blocks have 8 byte lengths in PSB files.
+            if (longSigSize > UINT32_MAX) {
+                return NO;
+            }
+            uint32_t sigSize = (uint32_t)longSigSize;
             
             // re sigSize: the official docs say "Length data below, rounded up to an even byte count."
             // but that's complete bullshit, as in the case of Adobe Fireworks CS3 spitting out bad data.
@@ -1289,8 +1297,36 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
 
 
 // ZIP prediction is horizontal differencing of big endian samples, reset each row.
+// 32 bit rows are different: they hold the first byte of every sample, then the second byte of every sample, and so on,
+// and the differencing is done on the bytes across the whole row. We put them back into big endian floats.
 static void FMPSDDecodePrediction(uint8_t *bytes, size_t width, size_t rows, uint16_t depth) {
     size_t rowBytes = width * (depth / 8);
+    
+    if (depth == 32) {
+        
+        NSMutableData *scratch = [NSMutableData dataWithLength:rowBytes];
+        uint8_t *planar = scratch.mutableBytes;
+        
+        for (size_t y = 0; y < rows; y++) {
+            
+            uint8_t *row = bytes + y * rowBytes;
+            
+            memcpy(planar, row, rowBytes);
+            for (size_t i = 1; i < rowBytes; i++) {
+                planar[i] += planar[i - 1];
+            }
+            
+            for (size_t x = 0; x < width; x++) {
+                row[x * 4]     = planar[x];
+                row[x * 4 + 1] = planar[x + width];
+                row[x * 4 + 2] = planar[x + width * 2];
+                row[x * 4 + 3] = planar[x + width * 3];
+            }
+        }
+        
+        return;
+    }
+    
     for (size_t y = 0; y < rows; y++) {
         uint8_t *row = bytes + y * rowBytes;
         for (size_t x = 1; x < width; x++) {
@@ -1320,7 +1356,7 @@ static NSMutableData *FMPSDInflate(NSData *input, size_t length, NSError **err) 
     return output;
 }
 
-- (char *)readPlaneFromStream:(FMPSDStream *)stream lineLengths:(uint16_t *)lineLengths needReadPlaneInfo:(BOOL)needReadPlaneInfo planeNum:(int)planeNum error:(NSError *__autoreleasing *)err {
+- (char *)readPlaneFromStream:(FMPSDStream *)stream lineLengths:(uint32_t *)lineLengths needReadPlaneInfo:(BOOL)needReadPlaneInfo planeNum:(int)planeNum error:(NSError *__autoreleasing *)err {
     int16_t channelId = _channelIds[planeNum];
     BOOL isMask = channelId == -2;
     if ((isMask && (_maskWidth < 0 || _maskHeight < 0)) || (!isMask && (_width < 0 || _height < 0))) {
@@ -1341,13 +1377,13 @@ static NSMutableData *FMPSDInflate(NSData *input, size_t length, NSError **err) 
         }
         encoding = [stream readInt16];
         if (encoding == 1) {
-            if (height > (size_t)(endLoc - [stream location]) / 2) {
+            if (height > (size_t)(endLoc - [stream location]) / [_psd rowLengthSize]) {
                 goto invalidData;
             }
-            counts = [NSMutableData dataWithLength:height * sizeof(uint16_t)];
+            counts = [NSMutableData dataWithLength:height * sizeof(uint32_t)];
             lineLengths = counts.mutableBytes;
             for (size_t y = 0; y < height; y++) {
-                lineLengths[y] = [stream readInt16];
+                lineLengths[y] = [_psd readRowLengthFromStream:stream]; // 4 bytes in PSB files.
             }
         }
         planeNum = 0;
@@ -1426,13 +1462,13 @@ invalidData:
 - (BOOL)readCompositeImageDataFromStream:(FMPSDStream *)stream encoding:(uint16_t)encoding error:(NSError *__autoreleasing *)err {
     if (encoding == 1) {
         size_t count = (size_t)_height * _channels;
-        if (![stream hasLengthToRead:count * sizeof(uint16_t)]) {
+        if (![stream hasLengthToRead:count * [_psd rowLengthSize]]) {
             return NO;
         }
-        __attribute__((objc_precise_lifetime)) NSMutableData *counts = [NSMutableData dataWithLength:count * sizeof(uint16_t)];
-        uint16_t *lineLengths = counts.mutableBytes;
+        __attribute__((objc_precise_lifetime)) NSMutableData *counts = [NSMutableData dataWithLength:count * sizeof(uint32_t)];
+        uint32_t *lineLengths = counts.mutableBytes;
         for (size_t i = 0; i < count; i++) {
-            lineLengths[i] = [stream readInt16];
+            lineLengths[i] = [_psd readRowLengthFromStream:stream]; // 4 bytes in PSB files.
         }
         return [self readImageDataFromStream:stream lineLengths:lineLengths needReadPlanInfo:NO error:err];
     }
@@ -1460,7 +1496,79 @@ invalidData:
     return _channelIds[row];
 }
 
-- (BOOL)readImageDataFromStream:(FMPSDStream*)stream lineLengths:(uint16_t *)lineLengths needReadPlanInfo:(BOOL)needsPlaneInfo error:(NSError *__autoreleasing *)err {
+static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
+    const uint8_t *p = (const uint8_t *)plane + index * 4;
+    uint32_t bits = ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+// 32 bit channels are big endian floats. The color values are linear (gamma 1.0) and can go past 1.0, so the image
+// gets an extended linear version of the document's color space.
+- (BOOL)assemble32BitImageWithRed:(char *)r green:(char *)g blue:(char *)b alpha:(char *)a mask:(char *)m {
+    
+    if (m && _maskWidth && _maskHeight) {
+        // Masks are coverage, not color, so they go to 16 bit gray just like a 16 bit document's masks.
+        size_t count = (size_t)_maskWidth * _maskHeight;
+        NSMutableData *maskData = [NSMutableData dataWithLength:count * 2];
+        uint8_t *maskBytes = maskData.mutableBytes;
+        for (size_t i = 0; i < count; i++) {
+            float v = FMPSDFloatAtIndex(m, i);
+            uint16_t gray = (uint16_t)lrintf(fminf(fmaxf(v, 0.0f), 1.0f) * UINT16_MAX);
+            maskBytes[i * 2]     = gray >> 8;
+            maskBytes[i * 2 + 1] = gray & 255;
+        }
+        
+        CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)maskData);
+        CGColorSpaceRef gray = CGColorSpaceCreateWithName(kCGColorSpaceGenericGray);
+        _mask = CGImageCreate(_maskWidth, _maskHeight, 16, 16, _maskWidth * 2, gray, (CGBitmapInfo)kCGImageAlphaNone | kCGBitmapByteOrder16Big, provider, nil, NO, kCGRenderingIntentDefault);
+        CGColorSpaceRelease(gray);
+        CGDataProviderRelease(provider);
+        if (!_mask) {
+            return NO;
+        }
+    }
+    
+    if (_width <= 0 || _height <= 0) {
+        return YES;
+    }
+    
+    CGColorSpaceRef linear = CGColorSpaceCreateExtendedLinearized([_psd colorSpace]);
+    if (!linear) {
+        linear = CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB);
+    }
+    
+    CGContextRef ctx = CGBitmapContextCreate(nil, _width, _height, 32, (size_t)_width * 16, linear, (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapFloatComponents | kCGBitmapByteOrder32Host);
+    CGColorSpaceRelease(linear);
+    
+    if (!ctx) {
+        return NO;
+    }
+    
+    float *pixels = CGBitmapContextGetData(ctx);
+    size_t stride = CGBitmapContextGetBytesPerRow(ctx) / sizeof(float);
+    size_t width = _width;
+    
+    dispatch_apply(_height, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^(size_t row) {
+        for (size_t x = 0; x < width; x++) {
+            size_t index = row * width + x;
+            float alpha = a ? fminf(fmaxf(FMPSDFloatAtIndex(a, index), 0.0f), 1.0f) : 1.0f;
+            float *pixel = pixels + row * stride + x * 4;
+            pixel[0] = r ? FMPSDFloatAtIndex(r, index) * alpha : 0.0f;
+            pixel[1] = g ? FMPSDFloatAtIndex(g, index) * alpha : 0.0f;
+            pixel[2] = b ? FMPSDFloatAtIndex(b, index) * alpha : 0.0f;
+            pixel[3] = alpha;
+        }
+    });
+    
+    _image = CGBitmapContextCreateImage(ctx);
+    CGContextRelease(ctx);
+    
+    return _image != nil;
+}
+
+- (BOOL)readImageDataFromStream:(FMPSDStream*)stream lineLengths:(uint32_t *)lineLengths needReadPlanInfo:(BOOL)needsPlaneInfo error:(NSError *__autoreleasing *)err {
     // Keep plane buffers alive until Core Graphics has copied the assembled image.
     self.readPlaneDatas = [NSMutableArray array];
     @try {
@@ -1471,7 +1579,7 @@ invalidData:
     }
 }
 
-- (BOOL)assembleImageDataFromStream:(FMPSDStream*)stream lineLengths:(uint16_t *)lineLengths needReadPlanInfo:(BOOL)needsPlaneInfo error:(NSError *__autoreleasing *)err {
+- (BOOL)assembleImageDataFromStream:(FMPSDStream*)stream lineLengths:(uint32_t *)lineLengths needReadPlanInfo:(BOOL)needsPlaneInfo error:(NSError *__autoreleasing *)err {
     
     FMPSDDebug(@"readImageDataFromStream for %@", _layerName);
 
@@ -1546,7 +1654,7 @@ invalidData:
             
             if (!m) {
                 debug(@"whoa- m is empty!");
-                if ([_psd depth] == 16) {
+                if ([_psd depth] > 8) {
                     return NO;
                 }
             }
@@ -1573,6 +1681,10 @@ invalidData:
         else {
             [stream skipLength:_channelLens[j]];
         }
+    }
+    
+    if ([_psd depth] == 32) {
+        return [self assemble32BitImageWithRed:r green:g blue:b alpha:a mask:m];
     }
     
     if ([_psd depth] == 16) {

@@ -395,7 +395,7 @@ BOOL FMPSDPrintDebugInfo = NO;
     _version = [stream readInt16];
     FMPSDDebug(@"Version %d", _version);
     
-    if (_version != 1) {
+    if (_version != 1 && _version != 2) { // 2 is PSB.
         NSLog(@"Not a valid psd, version number is wrong (%d)", _version);
         return NO;
     }
@@ -413,7 +413,8 @@ BOOL FMPSDPrintDebugInfo = NO;
     _colorMode  = [stream readInt16];
     
     uint16_t minimumChannels = _colorMode == FMPSDGrayscaleMode ? 1 : 3;
-    if (_channels < minimumChannels || _channels > 10 || !_width || !_height || _width > 30000 || _height > 30000) {
+    uint32_t maxDimension = [self isLargeDocument] ? 300000 : 30000;
+    if (_channels < minimumChannels || _channels > 10 || !_width || !_height || _width > maxDimension || _height > maxDimension) {
         if (err) {
             *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Unsupported PSD dimensions or channel count."}];
         }
@@ -426,7 +427,7 @@ BOOL FMPSDPrintDebugInfo = NO;
     FMPSDDebug(@"_depth:     %d", _depth);
     FMPSDDebug(@"_colorMode: %d", _colorMode);
     
-    BOOL supportedMode = (_colorMode == FMPSDRGBMode && (_depth == 8 || _depth == 16)) ||
+    BOOL supportedMode = (_colorMode == FMPSDRGBMode && (_depth == 8 || _depth == 16 || _depth == 32)) ||
                          ((_colorMode == FMPSDCMYKMode || _colorMode == FMPSDGrayscaleMode) && _depth == 8);
 
     if (!supportedMode) {
@@ -534,23 +535,24 @@ BOOL FMPSDPrintDebugInfo = NO;
     FMAssert(endLoc == [stream location]);
     
     // Layer and Mask Information Section
-    uint32_t layerAndMaskInformationSectionLength = [stream readInt32];
+    uint64_t layerAndMaskInformationSectionLength = [self readLengthFromStream:stream];
     long pos = [stream location];
     if (![stream hasLengthToRead:layerAndMaskInformationSectionLength]) {
         return NO;
     }
     
-    FMPSDDebug(@"layer and mask info length: %d", layerAndMaskInformationSectionLength);
+    FMPSDDebug(@"layer and mask info length: %llu", layerAndMaskInformationSectionLength);
     
     if (layerAndMaskInformationSectionLength > 0) {
         
-        uint32_t layerInfoLen = [stream readInt32]; // Length of the layers info section, rounded up to a multiple of 2
+        uint64_t layerInfoLen = [self readLengthFromStream:stream]; // Length of the layers info section, rounded up to a multiple of 2
+        long layerInfoStart = [stream location];
         
         if ((layerInfoLen & 0x01) != 0) {
             layerInfoLen++;
         }
         
-        FMPSDDebug(@"layerInfoLen length: %d", layerInfoLen);
+        FMPSDDebug(@"layerInfoLen length: %llu", layerInfoLen);
         
         if (layerInfoLen > 0) {
             
@@ -560,7 +562,7 @@ BOOL FMPSDPrintDebugInfo = NO;
             
         }
         
-        long layerInfoEnd = pos + 4 + layerInfoLen;
+        long layerInfoEnd = layerInfoStart + layerInfoLen;
         long sectionEnd = pos + layerAndMaskInformationSectionLength;
         if (layerInfoEnd > sectionEnd || [stream location] > layerInfoEnd) {
             return NO;
@@ -575,16 +577,16 @@ BOOL FMPSDPrintDebugInfo = NO;
             [stream skipLength:globalMaskSize];
         }
         
-        // High depth documents store their layer records and channels in Lr16.
+        // High depth documents store their layer records and channels in Lr16 or Lr32.
         while (sectionEnd - [stream location] >= 12) {
             uint32_t signature = [stream readInt32];
             uint32_t key = [stream readInt32];
-            uint32_t sectionLength = [stream readInt32];
-            if ((signature != '8BIM' && signature != '8B64') || sectionLength > sectionEnd - [stream location]) {
+            uint64_t sectionLength = [self readLengthFromStream:stream taggedBlockSignature:signature key:key];
+            if ((signature != '8BIM' && signature != '8B64') || sectionLength > (uint64_t)(sectionEnd - [stream location])) {
                 return NO;
             }
             long blockEnd = [stream location] + sectionLength;
-            if (key == 'Lr16' && _depth == 16 && sectionLength >= 2) {
+            if (((key == 'Lr16' && _depth == 16) || (key == 'Lr32' && _depth == 32)) && sectionLength >= 2) {
                 if (![self readLayersFromStream:stream error:err] || [stream location] > blockEnd) {
                     return NO;
                 }
@@ -773,6 +775,60 @@ BOOL FMPSDPrintDebugInfo = NO;
 
 - (uint16_t)version {
     return _version;
+}
+
+- (BOOL)isLargeDocument {
+    return _version == 2;
+}
+
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream {
+    return [self isLargeDocument] ? [stream readInt64] : [stream readInt32];
+}
+
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream taggedBlockSignature:(uint32_t)signature key:(uint32_t)key {
+    
+    if ([self isLargeDocument]) {
+        
+        // The spec only lists the keys below, but Photoshop also writes other blocks (like 'cinf') with 8 byte lengths,
+        // and marks all of them with an '8B64' signature.
+        if (signature == '8B64') {
+            return [stream readInt64];
+        }
+        
+        switch (key) {
+            case 'LMsk': case 'Lr16': case 'Lr32': case 'Layr': case 'Mt16': case 'Mt32': case 'Mtrn':
+            case 'Alph': case 'FMsk': case 'lnk2': case 'FEid': case 'FXid': case 'PxSD':
+                return [stream readInt64];
+            default:
+                break;
+        }
+    }
+    
+    return [stream readInt32];
+}
+
+- (uint32_t)readRowLengthFromStream:(FMPSDStream*)stream {
+    return [self isLargeDocument] ? [stream readInt32] : [stream readInt16];
+}
+
+- (size_t)rowLengthSize {
+    return [self isLargeDocument] ? 4 : 2;
+}
+
+- (CGFloat)encodedColorComponent:(CGFloat)component {
+    
+    if (_depth != 32) {
+        return component;
+    }
+    
+    // The sRGB transfer function.
+    component = MIN(MAX(component, 0.0), 1.0);
+    
+    if (component <= 0.0031308) {
+        return component * 12.92;
+    }
+    
+    return 1.055 * pow(component, 1.0 / 2.4) - 0.055;
 }
 
 - (uint16_t)channels {

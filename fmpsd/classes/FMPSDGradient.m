@@ -461,14 +461,14 @@ static void FMPSDGradientAddMidpointLocations(FMPSDGradientPoint *points, NSUInt
     NSString *classId = FMPSDStringForHFSTypeCode([colorDesc classId]);
     
     if ([c objectForKey:@"redFloat"]) { // Newer versions of Photoshop can write 0..1 floats.
-        rgb[0] = [[c objectForKey:@"redFloat"] doubleValue];
-        rgb[1] = [[c objectForKey:@"greenFloat"] doubleValue];
-        rgb[2] = [[c objectForKey:@"blueFloat"] doubleValue];
+        rgb[0] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"redFloat"] doubleValue]];
+        rgb[1] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"greenFloat"] doubleValue]];
+        rgb[2] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"blueFloat"] doubleValue]];
     }
     else if ([c objectForKey:@"Rd  "]) { // 'RGBC'
-        rgb[0] = [[c objectForKey:@"Rd  "] doubleValue] / 255.0;
-        rgb[1] = [[c objectForKey:@"Grn "] doubleValue] / 255.0;
-        rgb[2] = [[c objectForKey:@"Bl  "] doubleValue] / 255.0;
+        rgb[0] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Rd  "] doubleValue] / 255.0];
+        rgb[1] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Grn "] doubleValue] / 255.0];
+        rgb[2] = [[colorDesc psd] encodedColorComponent:[[c objectForKey:@"Bl  "] doubleValue] / 255.0];
     }
     else if ([c objectForKey:@"H   "]) { // 'HSBC', hue in degrees, saturation and brightness in percent.
         CGFloat h = fmod([[c objectForKey:@"H   "] doubleValue], 360.0);
@@ -492,6 +492,10 @@ static void FMPSDGradientAddMidpointLocations(FMPSDGradientPoint *points, NSUInt
             case 3: rgb[0] = p; rgb[1] = q; rgb[2] = v; break;
             case 4: rgb[0] = t; rgb[1] = p; rgb[2] = v; break;
             default: rgb[0] = v; rgb[1] = p; rgb[2] = q; break;
+        }
+        
+        for (int j = 0; j < 3; j++) {
+            rgb[j] = [[colorDesc psd] encodedColorComponent:rgb[j]];
         }
     }
     else if ([c objectForKey:@"Gry "]) { // 'Grsc', percent of ink, so 100 is black.

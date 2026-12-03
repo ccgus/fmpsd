@@ -100,6 +100,21 @@ extern BOOL FMPSDPrintDebugInfo;
 - (uint16_t)version;
 - (uint16_t)channels;
 
+// PSB files (version 2, Photoshop's Large Document Format) store some lengths in 8 bytes instead of 4.
+- (BOOL)isLargeDocument;
+// A section or channel data length: 8 bytes in a PSB file, 4 in a PSD.
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream;
+// A tagged block's length. In a PSB file, blocks with an '8B64' signature and a handful of keys ('Lr16', 'LMsk', etc)
+// have 8 byte lengths.
+- (uint64_t)readLengthFromStream:(FMPSDStream*)stream taggedBlockSignature:(uint32_t)signature key:(uint32_t)key;
+// The byte count of an RLE compressed row: 4 bytes in a PSB file, 2 in a PSD.
+- (uint32_t)readRowLengthFromStream:(FMPSDStream*)stream;
+- (size_t)rowLengthSize;
+
+// RGB colors in a 32 bit document's descriptors (shape fills, strokes, gradients, layer effects) are linear, like its
+// pixels. This turns a 0..1 component into an sRGB encoded one for 32 bit documents, and returns it as is otherwise.
+- (CGFloat)encodedColorComponent:(CGFloat)component;
+
 - (NSData*)PSDData;
 - (void)writeToFile:(NSURL*)fileURL;
 - (CIImage*)compositeCIImage;
@@ -126,7 +141,7 @@ return NO;\
 
 #define FMPSDCheck8BIMSig(psd__sig__, psd__stream__, err__) { \
 psd__sig__ = [psd__stream__ readInt32];\
-if (!((psd__sig__ == '8BIM') || (psd__sig__ == 'MeSa'))) { \
+if (!((psd__sig__ == '8BIM') || (psd__sig__ == '8B64') || (psd__sig__ == 'MeSa'))) { \
 NSString *s = [NSString stringWithFormat:@"%s:%d invalid signature at loc %ld %@", __FUNCTION__, __LINE__, [psd__stream__ location],  FMPSDStringForHFSTypeCode(psd__sig__)];\
 NSLog(@"%@", s);\
 if (err) { *err__ = [NSError errorWithDomain:@"8BIM" code:1 userInfo:[NSDictionary dictionaryWithObject:s forKey:NSLocalizedDescriptionKey]]; }\

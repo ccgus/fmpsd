@@ -37,9 +37,9 @@
         return NULL;
     }
 
-    double r = [[[colorDesc attributes] objectForKey:@"Rd  "] doubleValue] / 255.0;
-    double g = [[[colorDesc attributes] objectForKey:@"Grn "] doubleValue] / 255.0;
-    double b = [[[colorDesc attributes] objectForKey:@"Bl  "] doubleValue] / 255.0;
+    double r = [[colorDesc psd] encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Rd  "] doubleValue] / 255.0];
+    double g = [[colorDesc psd] encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Grn "] doubleValue] / 255.0];
+    double b = [[colorDesc psd] encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Bl  "] doubleValue] / 255.0];
     
     CGFloat components[] = { r, g, b, 1.0 };
     CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
