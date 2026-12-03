@@ -1731,6 +1731,41 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
         }
         uint16_t *pixels = CGBitmapContextGetData(ctx);
         size_t stride = CGBitmapContextGetBytesPerRow(ctx) / sizeof(uint16_t);
+        
+        if (isGrayscale) {
+            
+            // Channel 0 is gray. Convert it through its profile into the RGB context, then premultiply by the alpha plane.
+            if (r) {
+                NSData *grayData = [NSData dataWithBytes:r length:(size_t)_width * _height * 2];
+                CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)grayData);
+                CGImageRef grayImage = CGImageCreate(_width, _height, 16, 16, (size_t)_width * 2, [_psd sourceGrayscaleColorSpace], (CGBitmapInfo)kCGImageAlphaNone | kCGBitmapByteOrder16Big, provider, nil, NO, kCGRenderingIntentDefault);
+                CGDataProviderRelease(provider);
+                if (!grayImage) {
+                    CGContextRelease(ctx);
+                    return NO;
+                }
+                CGContextSetBlendMode(ctx, kCGBlendModeCopy);
+                CGContextDrawImage(ctx, CGRectMake(0, 0, _width, _height), grayImage);
+                CGImageRelease(grayImage);
+            }
+            
+            dispatch_apply(_height, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^(size_t row) {
+                for (size_t x = 0; x < (size_t)_width; x++) {
+                    size_t offset = (row * _width + x) * 2;
+                    uint16_t alpha = a ? ((uint16_t)(uint8_t)a[offset] << 8) | (uint8_t)a[offset + 1] : UINT16_MAX;
+                    uint16_t *pixel = pixels + row * stride + x * 4;
+                    for (size_t channel = 0; channel < 3; channel++) {
+                        pixel[channel] = r ? ((uint32_t)pixel[channel] * alpha + 32767) / UINT16_MAX : 0;
+                    }
+                    pixel[3] = alpha;
+                }
+            });
+            
+            _image = CGBitmapContextCreateImage(ctx);
+            CGContextRelease(ctx);
+            return _image != nil;
+        }
+        
         dispatch_apply(_height, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^(size_t row) {
             for (size_t x = 0; x < (size_t)_width; x++) {
                 size_t offset = (row * _width + x) * 2;
