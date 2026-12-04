@@ -910,7 +910,8 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
         int16_t chandId = [stream readInt16];
         uint64_t chanLen = [self readLengthFromStream:stream]; // 8 bytes in PSB files.
         
-        if (chanLen > UINT32_MAX) {
+        // The channel data comes later in the stream, so it has to fit in what's left of it.
+        if (chanLen > LONG_MAX || ![stream hasLengthToRead:chanLen]) {
             return NO;
         }
         
@@ -918,7 +919,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
         _channelIds[chCount]    = chandId;
         _channelLens[chCount]   = chanLen;
         
-        FMPSDDebug(@"  Channel slot %d id: %d len: %d (loc %ld)", chCount, chandId, chanLen, [stream location]);
+        FMPSDDebug(@"  Channel slot %d id: %d len: %llu (loc %ld)", chCount, chandId, chanLen, [stream location]);
     }
     
     
@@ -1616,7 +1617,7 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
         
         int channelId = [self channelIdForRow:j];
         
-        FMPSDDebug(@"Reading row %d, channel id %d for \"%@\" has lineLengths: %d pos %ld _channelLens[j]: %d", j, channelId, _layerName, (lineLengths != nil), [stream location], _channelLens[j]);
+        FMPSDDebug(@"Reading row %d, channel id %d for \"%@\" has lineLengths: %d pos %ld _channelLens[j]: %llu", j, channelId, _layerName, (lineLengths != nil), [stream location], _channelLens[j]);
         
         if (_channelLens[j] == 2) {
             FMPSDDebug(@"it's empty…");
@@ -1687,7 +1688,7 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
             /*
             if (diff != 0) {
                 
-                NSLog(@"expected to read %d bytes, only read %ld (%ld diff)", _channelLens[j], ([stream location] - start), diff);
+                NSLog(@"expected to read %llu bytes, only read %ld (%ld diff)", _channelLens[j], ([stream location] - start), diff);
                 
                 NSString *s = [NSString stringWithFormat:@"%s:%d Mask ended unexpededly at offset %ld", __FUNCTION__, __LINE__, [stream location]];
                 NSLog(@"%@", s);

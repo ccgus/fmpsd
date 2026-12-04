@@ -44,7 +44,7 @@
     BOOL _isBase;
     
     int16_t _channelIds[10];
-    uint32_t _channelLens[10];
+    uint64_t _channelLens[10];
     BOOL _printDebugInfo;
 }
 
