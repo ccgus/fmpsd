@@ -490,7 +490,7 @@ BOOL FMPSDPrintDebugInfo = NO;
     
     uint16_t minimumChannels = _colorMode == FMPSDGrayscaleMode ? 1 : 3;
     uint32_t maxDimension = [self isLargeDocument] ? 300000 : 30000;
-    if (_channels < minimumChannels || _channels > 10 || !_width || !_height || _width > maxDimension || _height > maxDimension) {
+    if (_channels < minimumChannels || _channels > 56 || !_width || !_height || _width > maxDimension || _height > maxDimension) {
         if (err) {
             *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Unsupported PSD dimensions or channel count."}];
         }
