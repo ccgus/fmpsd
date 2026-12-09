@@ -24,6 +24,15 @@ BOOL FMPSDPrintDebugInfo = NO;
 @end
 
 
+@implementation FMPSDGuide
+
+- (NSString*)description {
+    return [NSString stringWithFormat:@"%@ %@ %f", [super description], _isVertical ? @"vertical" : @"horizontal", _location];
+}
+
+@end
+
+
 @implementation FMPSD
 
 @synthesize baseLayerGroup=_baseLayerGroup;
@@ -360,6 +369,73 @@ BOOL FMPSDPrintDebugInfo = NO;
     return YES;
 }
 
+- (void)readGuidesFromData:(NSData*)data {
+
+    // Grid and guides information: 4 byte version (1), 8 bytes of grid cycle info (horizontal, vertical),
+    // a 4 byte guide count, then 5 bytes for each guide: a 4 byte location in 1/32 pixel increments and
+    // a 1 byte direction (0 = vertical, 1 = horizontal).
+
+    if ([data length] < 16) {
+        return;
+    }
+
+    FMPSDStream *guideStream = [FMPSDStream PSDStreamForReadingData:data];
+
+    uint32_t version = [guideStream readInt32];
+
+    if (version != 1) {
+        FMPSDDebug(@"Unknown grid and guides version: %d", version);
+        return;
+    }
+
+    [guideStream skipLength:8]; // grid cycle, which we don't use.
+
+    uint32_t guideCount = [guideStream readInt32];
+
+    NSMutableArray *guides = [NSMutableArray array];
+
+    for (uint32_t i = 0; i < guideCount; i++) {
+
+        if (![guideStream hasLengthToRead:5]) {
+            break;
+        }
+
+        int32_t location  = [guideStream readSInt32];
+        uint8_t direction = [guideStream readInt8];
+
+        FMPSDGuide *guide = [FMPSDGuide new];
+        [guide setLocation:location / 32.0];
+        [guide setIsVertical:direction == 0];
+
+        FMPSDDebug(@"Guide: %@", guide);
+
+        [guides addObject:guide];
+    }
+
+    [self setGuides:guides];
+}
+
+- (NSData*)guidesData {
+
+    FMPSDStream *writeStream = [FMPSDStream PSDStreamForWritingToMemory];
+
+    [writeStream writeInt32:1];   // version
+    [writeStream writeInt32:576]; // horizontal grid cycle. Photoshop always writes 576.
+    [writeStream writeInt32:576]; // vertical grid cycle.
+    [writeStream writeInt32:(uint32_t)[_guides count]];
+
+    for (FMPSDGuide *guide in _guides) {
+        [writeStream writeSInt32:(int32_t)lround([guide location] * 32.0)];
+        [writeStream writeInt8:[guide isVertical] ? 0 : 1];
+    }
+
+    NSData *d = [writeStream outputData];
+
+    [writeStream close];
+
+    return d;
+}
+
 - (BOOL)readDataAtURL:(NSURL*)url error:(NSError *__autoreleasing *)err {
     
     FMPSDDebug(@"Opening stream at %@", [url path]);
@@ -528,6 +604,10 @@ BOOL FMPSDPrintDebugInfo = NO;
         else if (uID == 1050) { // slices
             _slices = [stream readDataOfLength:sizeofdata];
         }
+        else if (uID == 1032) { // grid and guides information
+            NSData *d = [stream readDataOfLength:sizeofdata];
+            [self readGuidesFromData:d];
+        }
         else {
             [stream skipLength:sizeofdata];
         }
@@ -687,7 +767,21 @@ BOOL FMPSDPrintDebugInfo = NO;
             [resourceInfoStream writePascalString:@"" withPadding:2];
             [resourceInfoStream writeDataWithLengthHeader:_slices];
         }
-        
+
+        if ([_guides count]) {
+            NSData *guidesData = [self guidesData];
+
+            [resourceInfoStream writeInt32:'8BIM'];
+            [resourceInfoStream writeInt16:1032]; // grid and guides information
+            [resourceInfoStream writePascalString:@"" withPadding:2];
+            [resourceInfoStream writeDataWithLengthHeader:guidesData];
+
+            // resource data must be even.
+            if ([guidesData length] & 0x01) {
+                [resourceInfoStream writeInt8:0];
+            }
+        }
+
         [resourceInfoStream writeInt32:'8BIM'];
         [resourceInfoStream writeInt16:1026]; // layer group info
         [resourceInfoStream writePascalString:@"" withPadding:2];

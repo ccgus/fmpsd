@@ -53,6 +53,16 @@ typedef enum {
 
 extern BOOL FMPSDPrintDebugInfo;
 
+// A ruler guide, from the grid and guides information resource (1032).
+@interface FMPSDGuide : NSObject
+
+// In pixels, measured from the left edge of the document for vertical guides, and from the top edge for horizontal
+// guides. Photoshop stores guide locations in 1/32 pixel increments, so this can be fractional.
+@property (assign) CGFloat location;
+@property (assign) BOOL isVertical;
+
+@end
+
 @interface FMPSD : NSObject {
     
     uint16_t _version;
@@ -92,6 +102,7 @@ extern BOOL FMPSDPrintDebugInfo;
 @property (retain) FMPSDLayer *baseLayerGroup;
 @property (assign) BOOL compressLayerData;
 @property (assign) int32_t globalLightAngle;
+@property (retain) NSArray<FMPSDGuide*> *guides;
 
 + (instancetype)imageWithContentsOfURL:(NSURL*)fileURL error:(NSError *__autoreleasing *)err;
 + (instancetype)imageWithContentsOfURL:(NSURL*)fileURL error:(NSError *__autoreleasing *)err printDebugInfo:(BOOL)debugInfo;
