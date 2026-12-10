@@ -2486,4 +2486,31 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     return nil;
 }
 
+- (BOOL)hasStroke {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *stroke = [[_layerEffects attributes] objectForKey:@"FrFX"];
+    if (stroke && [stroke isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[stroke attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)stroke {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *stroke = [[_layerEffects attributes] objectForKey:@"FrFX"];
+    if (stroke && [stroke isKindOfClass:[FMPSDDescriptor class]]) {
+        return stroke;
+    }
+    
+    return nil;
+}
+
 @end

@@ -40,8 +40,10 @@
 		CCF6830217724EB800478D7A /* fmpsd.1 in CopyFiles */ = {isa = PBXBuildFile; fileRef = CCF6830117724EB800478D7A /* fmpsd.1 */; };
 		F04C01000000000000000001 /* FMPSDDescriptor+ColorOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */; };
 		DA1EE116DEC0556877389B8C /* FMPSDDescriptor+GradientOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = 19A8009E17D075836F31361A /* FMPSDDescriptor+GradientOverlay.m */; };
+		FE4894CAD942606ED72FD7AE /* FMPSDDescriptor+Stroke.m in Sources */ = {isa = PBXBuildFile; fileRef = 578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */; };
 		F04C01000000000000000002 /* FMPSDDescriptor+ColorOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */; };
 		4EF6F7BB4778C48B9090C671 /* FMPSDDescriptor+GradientOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = 19A8009E17D075836F31361A /* FMPSDDescriptor+GradientOverlay.m */; };
+		2FF99B927922C919923BCF2D /* FMPSDDescriptor+Stroke.m in Sources */ = {isa = PBXBuildFile; fileRef = 578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */; };
 		F04C02000000000000000001 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 		F04C02000000000000000002 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 /* End PBXBuildFile section */
@@ -96,8 +98,10 @@
 		EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+DropShadow.m"; path = "classes/FMPSDDescriptor+DropShadow.m"; sourceTree = "<group>"; };
 		F04C01000000000000000003 /* FMPSDDescriptor+ColorOverlay.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+ColorOverlay.h"; path = "classes/FMPSDDescriptor+ColorOverlay.h"; sourceTree = "<group>"; };
 		5371EF42F732EAD0A179A6ED /* FMPSDDescriptor+GradientOverlay.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+GradientOverlay.h"; path = "classes/FMPSDDescriptor+GradientOverlay.h"; sourceTree = "<group>"; };
+		5FF274F52C4AA117818F2024 /* FMPSDDescriptor+Stroke.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+Stroke.h"; path = "classes/FMPSDDescriptor+Stroke.h"; sourceTree = "<group>"; };
 		F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+ColorOverlay.m"; path = "classes/FMPSDDescriptor+ColorOverlay.m"; sourceTree = "<group>"; };
 		19A8009E17D075836F31361A /* FMPSDDescriptor+GradientOverlay.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+GradientOverlay.m"; path = "classes/FMPSDDescriptor+GradientOverlay.m"; sourceTree = "<group>"; };
+		578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+Stroke.m"; path = "classes/FMPSDDescriptor+Stroke.m"; sourceTree = "<group>"; };
 		F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+InnerShadow.h"; path = "classes/FMPSDDescriptor+InnerShadow.h"; sourceTree = "<group>"; };
 		F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+InnerShadow.m"; path = "classes/FMPSDDescriptor+InnerShadow.m"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -185,8 +189,10 @@
 				CC4381AC177251AF009D82C3 /* FMPSDDescriptor.m */,
 				F04C01000000000000000003 /* FMPSDDescriptor+ColorOverlay.h */,
 				5371EF42F732EAD0A179A6ED /* FMPSDDescriptor+GradientOverlay.h */,
+				5FF274F52C4AA117818F2024 /* FMPSDDescriptor+Stroke.h */,
 				F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */,
 				19A8009E17D075836F31361A /* FMPSDDescriptor+GradientOverlay.m */,
+				578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */,
 				780716CE34357AC83DE62592 /* FMPSDDescriptor+DropShadow.h */,
 				EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */,
 				F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */,
@@ -320,6 +326,7 @@
 				F04C02000000000000000002 /* FMPSDDescriptor+InnerShadow.m in Sources */,
 				F04C01000000000000000002 /* FMPSDDescriptor+ColorOverlay.m in Sources */,
 				4EF6F7BB4778C48B9090C671 /* FMPSDDescriptor+GradientOverlay.m in Sources */,
+				2FF99B927922C919923BCF2D /* FMPSDDescriptor+Stroke.m in Sources */,
 				CC2F3EB63071805000E74499 /* FMPSDStream.m in Sources */,
 				CC2F3EB73071805000E74499 /* FMPSDTextEngineParser.m in Sources */,
 				CC2F3EAF3071803D00E74499 /* FMPSD.m in Sources */,
@@ -346,6 +353,7 @@
 				F04C02000000000000000001 /* FMPSDDescriptor+InnerShadow.m in Sources */,
 				F04C01000000000000000001 /* FMPSDDescriptor+ColorOverlay.m in Sources */,
 				DA1EE116DEC0556877389B8C /* FMPSDDescriptor+GradientOverlay.m in Sources */,
+				FE4894CAD942606ED72FD7AE /* FMPSDDescriptor+Stroke.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

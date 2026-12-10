@@ -109,6 +109,10 @@
 - (BOOL)hasGradientOverlay;
 - (FMPSDDescriptor *)gradientOverlay;
 
+// Stroke uses an FrFX descriptor. See FMPSDDescriptor+Stroke.h for reading it.
+- (BOOL)hasStroke;
+- (FMPSDDescriptor *)stroke;
+
 + (instancetype)layerWithStream:(FMPSDStream*)stream psd:(FMPSD*)psd error:(NSError *__autoreleasing *)err;
 + (instancetype)layerWithSize:(CGSize)s psd:(FMPSD*)psd;
 + (instancetype)baseLayer;
