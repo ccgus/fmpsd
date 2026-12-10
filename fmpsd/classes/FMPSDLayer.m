@@ -1181,6 +1181,8 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 t.tx = [stream readDouble64];
                 t.ty = [stream readDouble64];
                 
+                [self setTextTransform:t];
+                
                 uint16_t textVersion = [stream readInt16];
                 [stream readInt32]; // descriptorVersion
                 

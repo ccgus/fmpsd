@@ -56,6 +56,7 @@
 @property (retain) NSString *layerName;
 @property (weak) FMPSD *psd;
 @property (retain) FMPSDDescriptor *textDescriptor;
+@property (assign) CGAffineTransform textTransform; // The type layer's transform. tx and ty are the text's origin, in top-left coordinates.
 @property (assign) BOOL isComposite;
 @property (assign) int32_t width;
 @property (assign) int32_t height;
