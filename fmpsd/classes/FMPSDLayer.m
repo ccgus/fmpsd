@@ -2456,4 +2456,31 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     return nil;
 }
 
+- (BOOL)hasGradientOverlay {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *overlay = [[_layerEffects attributes] objectForKey:@"GrFl"];
+    if (overlay && [overlay isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[overlay attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)gradientOverlay {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *overlay = [[_layerEffects attributes] objectForKey:@"GrFl"];
+    if (overlay && [overlay isKindOfClass:[FMPSDDescriptor class]]) {
+        return overlay;
+    }
+    
+    return nil;
+}
+
 @end

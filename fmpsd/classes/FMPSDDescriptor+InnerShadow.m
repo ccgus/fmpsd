@@ -8,6 +8,7 @@
 
 #import "FMPSDDescriptor+InnerShadow.h"
 #import "FMPSD.h"
+#import "FMPSDGradient.h"
 
 @implementation FMPSDDescriptor (InnerShadow)
 
@@ -53,11 +54,11 @@
         return NULL;
     }
 
-    double r = [colorDesc encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Rd  "] doubleValue] / 255.0];
-    double g = [colorDesc encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Grn "] doubleValue] / 255.0];
-    double b = [colorDesc encodedColorComponent:[[[colorDesc attributes] objectForKey:@"Bl  "] doubleValue] / 255.0];
+    // The color might be RGB, HSB, CMYK, gray, or Lab (CMYK documents usually store CMYK colors).
+    CGFloat rgb[3] = { 0.0, 0.0, 0.0 };
+    [FMPSDGradient getSRGB:rgb fromColorDescriptor:colorDesc];
 
-    CGFloat components[] = { r, g, b, 1.0 };
+    CGFloat components[] = { rgb[0], rgb[1], rgb[2], 1.0 };
     CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGColorRef color = CGColorCreate(srgb, components);
     CGColorSpaceRelease(srgb);

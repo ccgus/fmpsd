@@ -85,6 +85,10 @@ typedef NS_ENUM(NSInteger, FMPSDGradientColorStopType) {
 // Returns NO (and empty arrays) for noise gradients.
 - (BOOL)getFlattenedColors:(NSArray * _Nullable __autoreleasing * _Nullable)outColors locations:(NSArray<NSNumber*> * _Nullable __autoreleasing * _Nullable)outLocations;
 
+// Reads a Photoshop color descriptor ('RGBC', 'HSBC', 'CMYC', 'Grsc', 'LbCl') into sRGB components, 0..1.
+// Unsupported colors (such as book colors) come back black.
++ (void)getSRGB:(CGFloat*)rgb fromColorDescriptor:(FMPSDDescriptor*)colorDesc;
+
 @end
 
 NS_ASSUME_NONNULL_END

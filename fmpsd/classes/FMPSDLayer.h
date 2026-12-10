@@ -104,6 +104,10 @@
 // blendMode uses the same four-character codes as the layer's blendMode property.
 - (void)setColorOverlayEnabled:(BOOL)enabled color:(CGColorRef)color opacity:(double)opacity blendMode:(uint32_t)blendMode;
 
+// Gradient Overlay uses a GrFl descriptor. See FMPSDDescriptor+GradientOverlay.h for reading it.
+- (BOOL)hasGradientOverlay;
+- (FMPSDDescriptor *)gradientOverlay;
+
 + (instancetype)layerWithStream:(FMPSDStream*)stream psd:(FMPSD*)psd error:(NSError *__autoreleasing *)err;
 + (instancetype)layerWithSize:(CGSize)s psd:(FMPSD*)psd;
 + (instancetype)baseLayer;
