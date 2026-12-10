@@ -1126,6 +1126,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 switch (type) {
                     case 0:
                         _dividerType = FMPSDLayerTypeNormal;
+                        break;
                     case 1:
                     case 2:
                         _dividerType = FMPSDLayerTypeFolder;
