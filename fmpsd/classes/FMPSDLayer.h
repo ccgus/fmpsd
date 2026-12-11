@@ -15,6 +15,9 @@
 
 @class FMPSD;
 
+// Layers have at most 10 channels, but the composite image data can have up to 56 (alpha and spot channels).
+#define FMPSDMaxChannels 56
+
 @interface FMPSDLayer : NSObject {
 
     int32_t _maskTop;
@@ -43,8 +46,8 @@
     
     BOOL _isBase;
     
-    int16_t _channelIds[10];
-    uint64_t _channelLens[10];
+    int16_t _channelIds[FMPSDMaxChannels];
+    uint64_t _channelLens[FMPSDMaxChannels];
     BOOL _printDebugInfo;
 }
 

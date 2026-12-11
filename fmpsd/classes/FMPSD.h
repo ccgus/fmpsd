@@ -90,6 +90,8 @@ extern BOOL FMPSDPrintDebugInfo;
     CGColorSpaceRef _colorSpace;
     CGColorSpaceRef _sourceCMYKColorSpace;
     CGColorSpaceRef _sourceGrayscaleColorSpace;
+
+    NSArray<NSString*> *_alphaChannelNames;
 }
 
 
@@ -103,6 +105,11 @@ extern BOOL FMPSDPrintDebugInfo;
 @property (assign) BOOL compressLayerData;
 @property (assign) int32_t globalLightAngle;
 @property (retain) NSArray<FMPSDGuide*> *guides;
+
+// Alpha and spot channels in the composite image data past the color channels and transparency, in file order. Each
+// one is a document sized layer with a grayscale image, named after its channel when the file has the names. These
+// are only read in, they aren't written out.
+@property (retain) NSArray<FMPSDLayer*> *extraChannels;
 
 + (instancetype)imageWithContentsOfURL:(NSURL*)fileURL error:(NSError *__autoreleasing *)err;
 + (instancetype)imageWithContentsOfURL:(NSURL*)fileURL error:(NSError *__autoreleasing *)err printDebugInfo:(BOOL)debugInfo;

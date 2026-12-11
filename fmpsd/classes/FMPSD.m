@@ -436,8 +436,98 @@ BOOL FMPSDPrintDebugInfo = NO;
     return d;
 }
 
+- (NSArray<NSString*>*)alphaChannelNamesFromPascalData:(NSData*)data {
+
+    // A series of pascal strings, with no padding between them.
+    NSMutableArray *names = [NSMutableArray array];
+    const uint8_t *bytes = [data bytes];
+    NSUInteger length = [data length];
+    NSUInteger idx = 0;
+
+    while (idx < length) {
+
+        uint8_t nameLength = bytes[idx++];
+
+        if (nameLength == 0 && idx == length) { // resource padding.
+            break;
+        }
+
+        if (nameLength > length - idx) {
+            break;
+        }
+
+        NSString *name = [[NSString alloc] initWithBytes:bytes + idx length:nameLength encoding:NSMacOSRomanStringEncoding];
+        [names addObject:name ? name : @""];
+
+        idx += nameLength;
+    }
+
+    return names;
+}
+
+- (NSArray<NSString*>*)alphaChannelNamesFromUnicodeData:(NSData*)data {
+
+    // A series of unicode strings: a 4 byte character count, then UTF-16 big endian characters (usually ending in a null).
+    NSMutableArray *names = [NSMutableArray array];
+    FMPSDStream *nameStream = [FMPSDStream PSDStreamForReadingData:data];
+
+    while ([nameStream hasLengthToRead:4]) {
+
+        uint32_t charCount = [nameStream readInt32];
+
+        if (![nameStream hasLengthToRead:(NSUInteger)charCount * 2]) {
+            break;
+        }
+
+        NSMutableString *name = [NSMutableString string];
+        for (uint32_t i = 0; i < charCount; i++) {
+            unichar c = [nameStream readInt16];
+            if (c) {
+                [name appendFormat:@"%C", c];
+            }
+        }
+
+        [names addObject:name];
+    }
+
+    return names;
+}
+
+- (void)nameExtraChannels {
+
+    NSUInteger extraCount = [_extraChannels count];
+
+    if (!extraCount) {
+        return;
+    }
+
+    // The alpha names cover every channel past the color channels, except for the merged transparency if there is one.
+    // The extra channels are always the last ones, since the composite reader reads them all in order.
+    NSInteger colorCount = _colorMode == FMPSDCMYKMode ? 4 : (_colorMode == FMPSDGrayscaleMode ? 1 : 3);
+    NSInteger nonColorCount = _channels - colorCount;
+    NSInteger transparencyCount = nonColorCount - (NSInteger)[_alphaChannelNames count];
+    NSInteger firstExtraChannel = _channels - (NSInteger)extraCount;
+
+    for (NSUInteger i = 0; i < extraCount; i++) {
+
+        NSInteger channelIndex = firstExtraChannel + (NSInteger)i;
+        NSInteger nameIndex = channelIndex - colorCount - transparencyCount;
+
+        NSString *name = nil;
+        if (transparencyCount >= 0 && nameIndex >= 0 && nameIndex < (NSInteger)[_alphaChannelNames count]) {
+            name = [_alphaChannelNames objectAtIndex:nameIndex];
+        }
+
+        if (![name length]) {
+            name = [NSString stringWithFormat:@"Channel %ld", (long)channelIndex + 1];
+        }
+
+        [[_extraChannels objectAtIndex:i] setLayerName:name];
+    }
+}
+
 - (BOOL)readDataAtURL:(NSURL*)url error:(NSError *__autoreleasing *)err {
-    
+
     FMPSDDebug(@"Opening stream at %@", [url path]);
     
     [self loadColorSpaceFromURL:url];
@@ -490,7 +580,7 @@ BOOL FMPSDPrintDebugInfo = NO;
     
     uint16_t minimumChannels = _colorMode == FMPSDGrayscaleMode ? 1 : 3;
     uint32_t maxDimension = [self isLargeDocument] ? 300000 : 30000;
-    if (_channels < minimumChannels || _channels > 56 || !_width || !_height || _width > maxDimension || _height > maxDimension) {
+    if (_channels < minimumChannels || _channels > FMPSDMaxChannels || !_width || !_height || _width > maxDimension || _height > maxDimension) {
         if (err) {
             *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Unsupported PSD dimensions or channel count."}];
         }
@@ -608,6 +698,16 @@ BOOL FMPSDPrintDebugInfo = NO;
             NSData *d = [stream readDataOfLength:sizeofdata];
             [self readGuidesFromData:d];
         }
+        else if (uID == 1006) { // alpha channel names, as pascal strings
+            NSData *d = [stream readDataOfLength:sizeofdata];
+            if (!_alphaChannelNames) { // The unicode names win if we've already read them.
+                _alphaChannelNames = [self alphaChannelNamesFromPascalData:d];
+            }
+        }
+        else if (uID == 1045) { // alpha channel names, as unicode strings
+            NSData *d = [stream readDataOfLength:sizeofdata];
+            _alphaChannelNames = [self alphaChannelNamesFromUnicodeData:d];
+        }
         else {
             [stream skipLength:sizeofdata];
         }
@@ -692,7 +792,9 @@ BOOL FMPSDPrintDebugInfo = NO;
     if (![layer readCompositeImageDataFromStream:stream encoding:encoding error:err]) {
         return NO;
     }
-    
+
+    [self nameExtraChannels];
+
     if (![[_baseLayerGroup layers] count]) {
         [layer setLayerName:@"Background"];
         [_baseLayerGroup addLayerToGroup:layer];

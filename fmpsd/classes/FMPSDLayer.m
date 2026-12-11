@@ -1529,6 +1529,61 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     return value;
 }
 
+// Makes a composite sized layer with a grayscale image of an extra (alpha or spot) channel. The values are as they are
+// stored in the file, without inverting or color management.
+- (FMPSDLayer *)extraChannelLayerWithPlane:(char *)plane {
+
+    if (_width <= 0 || _height <= 0) {
+        return nil;
+    }
+
+    size_t count = (size_t)_width * _height;
+    size_t bitsPerComponent = 8;
+    CGBitmapInfo bitmapInfo = (CGBitmapInfo)kCGImageAlphaNone;
+    NSData *grayData = nil;
+
+    if ([_psd depth] == 32) {
+        // Float channels go to 16 bit gray, just like 32 bit masks.
+        NSMutableData *data = [NSMutableData dataWithLength:count * 2];
+        uint8_t *bytes = data.mutableBytes;
+        for (size_t i = 0; i < count; i++) {
+            float v = FMPSDFloatAtIndex(plane, i);
+            uint16_t gray = (uint16_t)lrintf(fminf(fmaxf(v, 0.0f), 1.0f) * UINT16_MAX);
+            bytes[i * 2]     = gray >> 8;
+            bytes[i * 2 + 1] = gray & 255;
+        }
+        grayData = data;
+        bitsPerComponent = 16;
+        bitmapInfo |= kCGBitmapByteOrder16Big;
+    }
+    else if ([_psd depth] == 16) {
+        grayData = [NSData dataWithBytes:plane length:count * 2];
+        bitsPerComponent = 16;
+        bitmapInfo |= kCGBitmapByteOrder16Big;
+    }
+    else {
+        grayData = [NSData dataWithBytes:plane length:count];
+    }
+
+    // Tagged as gamma 2.2 gray, so the values come through color matching into an RGB document (about) as they are.
+    // Generic Gray is gamma 1.8, which would lighten the in between values.
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)grayData);
+    CGColorSpaceRef gray = CGColorSpaceCreateWithName(kCGColorSpaceGenericGrayGamma2_2);
+    CGImageRef image = CGImageCreate(_width, _height, bitsPerComponent, bitsPerComponent, (size_t)_width * (bitsPerComponent / 8), gray, bitmapInfo, provider, nil, NO, kCGRenderingIntentDefault);
+    CGColorSpaceRelease(gray);
+    CGDataProviderRelease(provider);
+
+    if (!image) {
+        return nil;
+    }
+
+    FMPSDLayer *layer = [FMPSDLayer layerWithSize:CGSizeMake(_width, _height) psd:_psd];
+    [layer setImage:image];
+    CGImageRelease(image);
+
+    return layer;
+}
+
 // 32 bit channels are big endian floats. The color values are linear (gamma 1.0) and can go past 1.0, so the image
 // gets an extended linear version of the document's color space.
 - (BOOL)assemble32BitImageWithRed:(char *)r green:(char *)g blue:(char *)b alpha:(char *)a mask:(char *)m {
@@ -1613,6 +1668,8 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     BOOL isGrayscale = [_psd colorMode] == FMPSDGrayscaleMode;
 
     char* r = nil, *g = nil, *b = nil, *k = nil, *a = nil, *m = nil;
+
+    NSMutableArray<FMPSDLayer*> *extraChannels = [NSMutableArray array];
 
     int j = 0;
     
@@ -1703,11 +1760,30 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
             }
             */
         }
+        else if (channelId == -3 && _isComposite) { // an additional alpha or spot channel
+            FMPSDDebug(@"reading extra channel %d", j);
+            NSError *channelError = nil;
+            char *plane = [self readPlaneFromStream:stream lineLengths:lineLengths needReadPlaneInfo:needsPlaneInfo planeNum:j error:&channelError];
+            if (plane) {
+                FMPSDLayer *channelLayer = [self extraChannelLayerWithPlane:plane];
+                if (channelLayer) {
+                    [extraChannels addObject:channelLayer];
+                }
+            }
+            else {
+                // The color channels come first, so we can still put together the image without it.
+                NSLog(@"Could not read extra channel %d: %@", j, channelError);
+            }
+        }
         else {
             [stream skipLength:_channelLens[j]];
         }
     }
-    
+
+    if (_isComposite) {
+        [_psd setExtraChannels:extraChannels];
+    }
+
     if ([_psd depth] == 32) {
         return [self assemble32BitImageWithRed:r green:g blue:b alpha:a mask:m];
     }
@@ -2216,7 +2292,7 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
             _channelIds[1] = -1; // alpha
         }
         for (int i = 2; i < _channels; i++) {
-            _channelIds[i] = -3; // ignore additional spot channels
+            _channelIds[i] = -3; // additional alpha and spot channels
         }
     }
     else if ([_psd colorMode] == FMPSDCMYKMode) {
@@ -2227,12 +2303,18 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
         if (_channels > 4) {
             _channelIds[4] = -1; // alpha
         }
+        for (int i = 5; i < _channels; i++) {
+            _channelIds[i] = -3; // additional alpha and spot channels
+        }
     }
     else {
         _channelIds[0] = 0;
         _channelIds[1] = 1;
         _channelIds[2] = 2;
         _channelIds[3] = -1;
+        for (int i = 4; i < _channels; i++) {
+            _channelIds[i] = -3; // additional alpha and spot channels
+        }
     }
 
     _isComposite = YES;
