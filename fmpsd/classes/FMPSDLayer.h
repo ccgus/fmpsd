@@ -116,6 +116,22 @@
 - (BOOL)hasStroke;
 - (FMPSDDescriptor *)stroke;
 
+// Outer Glow uses an OrGl descriptor. See FMPSDDescriptor+OuterGlow.h for reading it.
+- (BOOL)hasOuterGlow;
+- (FMPSDDescriptor *)outerGlow;
+
+// Photoshop can put more than one Drop Shadow, Inner Shadow, Color Overlay, Gradient Overlay, or Stroke on a layer.
+// A layer that uses that stores its effects in an 'lmfx' block instead of 'lfx2', with each kind as a list (like
+// 'dropShadowMulti'). These return every effect of that kind on the layer, single or listed, in Photoshop's order (the
+// top one first). Photoshop's disabled placeholders (present = NO) are left out, but effects that are just turned off
+// are included. The single effect methods above only look at the single effect.
+- (NSArray<FMPSDDescriptor *> *)layerEffectsWithKey:(NSString *)singleKey multiKey:(NSString *)multiKey;
+- (NSArray<FMPSDDescriptor *> *)dropShadows;
+- (NSArray<FMPSDDescriptor *> *)innerShadows;
+- (NSArray<FMPSDDescriptor *> *)colorOverlays;
+- (NSArray<FMPSDDescriptor *> *)gradientOverlays;
+- (NSArray<FMPSDDescriptor *> *)strokes;
+
 + (instancetype)layerWithStream:(FMPSDStream*)stream psd:(FMPSD*)psd error:(NSError *__autoreleasing *)err;
 + (instancetype)layerWithSize:(CGSize)s psd:(FMPSD*)psd;
 + (instancetype)baseLayer;

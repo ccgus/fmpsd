@@ -47,6 +47,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
 }
 
 @interface FMPSDLayer()
+@property (assign) BOOL layerEffectsFromMultiFX; // YES when _layerEffects came from an 'lmfx' block, which wins over 'lfx2'.
 @property (strong) NSMutableArray *packedDatas;
 @property (strong) NSMutableArray *readPlaneDatas;
 - (BOOL)readLayerInfo:(FMPSDStream*)stream error:(NSError *__autoreleasing *)err;
@@ -1140,9 +1141,11 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 }
             }
 
-            else if (tag == 'lfx2') {
+            else if (tag == 'lfx2' || tag == 'lmfx') {
                 // Object-based effects layer info (Photoshop CS6+)
                 // Format: version (uint32) + descriptorVersion (uint32) + descriptor
+                // 'lmfx' is the same, and is used when the layer has more than one of an effect. Its descriptor has
+                // lists like 'dropShadowMulti' in place of single effects like 'DrSh'.
                 long lfx2StartLocation = [stream location];
 
                 uint32_t lfx2Version = [stream readInt32];
@@ -1152,8 +1155,9 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 FMUnused(lfx2DescriptorVersion);
 
                 FMPSDDescriptor *effectsDescriptor = [FMPSDDescriptor descriptorWithStream:stream psd:_psd];
-                if (effectsDescriptor) {
+                if (effectsDescriptor && (tag == 'lmfx' || ![self layerEffectsFromMultiFX])) {
                     [self setLayerEffects:effectsDescriptor];
+                    [self setLayerEffectsFromMultiFX:(tag == 'lmfx')];
                 }
 
                 long currentLoc = [stream location];
@@ -2593,6 +2597,91 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     }
     
     return nil;
+}
+
+- (BOOL)hasOuterGlow {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *glow = [[_layerEffects attributes] objectForKey:@"OrGl"];
+    if (glow && [glow isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[glow attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)outerGlow {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *glow = [[_layerEffects attributes] objectForKey:@"OrGl"];
+    if (glow && [glow isKindOfClass:[FMPSDDescriptor class]]) {
+        return glow;
+    }
+    
+    return nil;
+}
+
+- (NSArray<FMPSDDescriptor *> *)layerEffectsWithKey:(NSString *)singleKey multiKey:(NSString *)multiKey {
+    
+    NSMutableArray *effects = [NSMutableArray array];
+    
+    if (!_layerEffects) {
+        return effects;
+    }
+    
+    NSMutableArray *candidates = [NSMutableArray array];
+    
+    id single = [[_layerEffects attributes] objectForKey:singleKey];
+    if ([single isKindOfClass:[FMPSDDescriptor class]]) {
+        [candidates addObject:single];
+    }
+    
+    id list = [[_layerEffects attributes] objectForKey:multiKey];
+    if ([list isKindOfClass:[NSArray class]]) {
+        [candidates addObjectsFromArray:list];
+    }
+    
+    for (id effect in candidates) {
+        
+        if (![effect isKindOfClass:[FMPSDDescriptor class]]) {
+            continue;
+        }
+        
+        // Older files don't have the present key, and only store the effects that were used.
+        NSNumber *present = [[(FMPSDDescriptor *)effect attributes] objectForKey:@"present"];
+        if (present && ![present boolValue]) {
+            continue;
+        }
+        
+        [effects addObject:effect];
+    }
+    
+    return effects;
+}
+
+- (NSArray<FMPSDDescriptor *> *)dropShadows {
+    return [self layerEffectsWithKey:@"DrSh" multiKey:@"dropShadowMulti"];
+}
+
+- (NSArray<FMPSDDescriptor *> *)innerShadows {
+    return [self layerEffectsWithKey:@"IrSh" multiKey:@"innerShadowMulti"];
+}
+
+- (NSArray<FMPSDDescriptor *> *)colorOverlays {
+    return [self layerEffectsWithKey:@"SoFi" multiKey:@"solidFillMulti"];
+}
+
+- (NSArray<FMPSDDescriptor *> *)gradientOverlays {
+    return [self layerEffectsWithKey:@"GrFl" multiKey:@"gradientFillMulti"];
+}
+
+- (NSArray<FMPSDDescriptor *> *)strokes {
+    return [self layerEffectsWithKey:@"FrFX" multiKey:@"frameFXMulti"];
 }
 
 @end
