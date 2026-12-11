@@ -2626,6 +2626,33 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     return nil;
 }
 
+- (BOOL)hasInnerGlow {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *glow = [[_layerEffects attributes] objectForKey:@"IrGl"];
+    if (glow && [glow isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[glow attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)innerGlow {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *glow = [[_layerEffects attributes] objectForKey:@"IrGl"];
+    if (glow && [glow isKindOfClass:[FMPSDDescriptor class]]) {
+        return glow;
+    }
+    
+    return nil;
+}
+
 - (NSArray<FMPSDDescriptor *> *)layerEffectsWithKey:(NSString *)singleKey multiKey:(NSString *)multiKey {
     
     NSMutableArray *effects = [NSMutableArray array];

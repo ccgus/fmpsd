@@ -120,6 +120,10 @@
 - (BOOL)hasOuterGlow;
 - (FMPSDDescriptor *)outerGlow;
 
+// Inner Glow uses an IrGl descriptor. See FMPSDDescriptor+InnerGlow.h for reading it.
+- (BOOL)hasInnerGlow;
+- (FMPSDDescriptor *)innerGlow;
+
 // Photoshop can put more than one Drop Shadow, Inner Shadow, Color Overlay, Gradient Overlay, or Stroke on a layer.
 // A layer that uses that stores its effects in an 'lmfx' block instead of 'lfx2', with each kind as a list (like
 // 'dropShadowMulti'). These return every effect of that kind on the layer, single or listed, in Photoshop's order (the
