@@ -13,6 +13,50 @@
 
 extern BOOL FMPSDPrintDebugInfo;
 
+// Photoshop's own max document dimension for PSD. Brushes are a lot smaller than this in practice.
+#define FMABRMaxBrushDimension 30000
+
+// Like FMPSDDecodeRLE, but for a single line, and it won't read past srcLength or write past dstLength.
+// Returns NO if the data would run past either end.
+static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, size_t dstLength) {
+
+    size_t sindex = 0;
+    size_t dindex = 0;
+
+    while (sindex < srcLength) {
+
+        int n = (int8_t)src[sindex++];
+
+        if (n < 0) {
+
+            n = 1 - n;
+
+            if ((sindex >= srcLength) || (dindex + n > dstLength)) {
+                return NO;
+            }
+
+            char b = src[sindex++];
+
+            memset(dst + dindex, b, n);
+            dindex += n;
+        }
+        else {
+
+            n = n + 1;
+
+            if ((sindex + n > srcLength) || (dindex + n > dstLength)) {
+                return NO;
+            }
+
+            memcpy(dst + dindex, src + sindex, n);
+            dindex += n;
+            sindex += n;
+        }
+    }
+
+    return YES;
+}
+
 @interface FMABR ()
 
 @property (assign) uint16_t version;
@@ -274,21 +318,36 @@ extern BOOL FMPSDPrintDebugInfo;
         debug(@"uknown bursh type: %d", _versionVersion);
     }
     
-    size_t t = [stream readInt32];
-    size_t l = [stream readInt32];
-    size_t b = [stream readInt32];
-    size_t r = [stream readInt32];
+    int32_t t = [stream readSInt32];
+    int32_t l = [stream readSInt32];
+    int32_t b = [stream readSInt32];
+    int32_t r = [stream readSInt32];
     uint16_t depth = [stream readInt16];
     uint8_t compressionType  = [stream readInt8];
-    
+
     FMPSDDebug(@"%d %d %d %d, depth: %d, comp: %d", t, l, b, r, depth, compressionType);
-    
+
     assert(depth == 8);
     assert(compressionType == 1 || compressionType == 0);
-    
-    size_t width  = r - l;
-    size_t height = b - t;
-    
+
+    // Do the math in 64 bits so that crazy bounds can't overflow, and make sure we've got a sane size before allocating anything.
+    int64_t signedWidth  = (int64_t)r - (int64_t)l;
+    int64_t signedHeight = (int64_t)b - (int64_t)t;
+
+    if ((signedWidth <= 0) || (signedHeight <= 0) || (signedWidth > FMABRMaxBrushDimension) || (signedHeight > FMABRMaxBrushDimension)) {
+
+        NSString *s = [NSString stringWithFormat:@"Invalid brush bounds in ABR file: %d %d %d %d", t, l, b, r];
+        NSLog(@"%@", s);
+        if (err) {
+            *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
+        }
+
+        return NO;
+    }
+
+    size_t width  = (size_t)signedWidth;
+    size_t height = (size_t)signedHeight;
+
     size_t bitmapDataLength = width * height;
     
     NSMutableData *bitmap = nil;
@@ -314,12 +373,32 @@ extern BOOL FMPSDPrintDebugInfo;
         int lineIndex = 0;
         for (uint32_t i = 0; i < height; i++) {
             uint16_t len = lineLengths[lineIndex++];
-            
-            FMAssert(!(len > (width * 2)));
-            
+
+            // This used to be an FMAssert, which goes away in release builds- and then we'd read past the end of source.
+            if (len > (width * 2)) {
+
+                NSString *s = [NSString stringWithFormat:@"Invalid RLE line length in ABR file: %d (width %zu)", len, width];
+                NSLog(@"%@", s);
+                if (err) {
+                    *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
+                }
+
+                return NO;
+            }
+
             [stream readChars:(char*)source maxLength:len];
-            
-            FMPSDDecodeRLE(source, 0, len, buffer, pos);
+
+            if (!FMABRDecodeRLELine(source, len, buffer + pos, width)) {
+
+                NSString *s = [NSString stringWithFormat:@"Invalid RLE data in ABR file for line %u", i];
+                NSLog(@"%@", s);
+                if (err) {
+                    *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
+                }
+
+                return NO;
+            }
+
             pos += width;
         }
     }
