@@ -267,7 +267,7 @@
     }
     
     
-    c[size + 1] = 0;
+    c[size] = 0;
     
     NSString *s = [[NSString alloc] initWithCharacters:c length:size];
     
