@@ -124,6 +124,17 @@
 - (BOOL)hasInnerGlow;
 - (FMPSDDescriptor *)innerGlow;
 
+// Satin uses a ChFX descriptor. See FMPSDDescriptor+Satin.h for reading it.
+- (BOOL)hasSatin;
+- (FMPSDDescriptor *)satin;
+
+// Bevel and Emboss uses an ebbl descriptor. See FMPSDDescriptor+Bevel.h for reading it.
+- (BOOL)hasBevel;
+- (FMPSDDescriptor *)bevel;
+
+// Pattern Overlay uses a patternFill descriptor. See FMPSDDescriptor+PatternOverlay.h for reading it.
+- (FMPSDDescriptor *)patternOverlay;
+
 // Photoshop can put more than one Drop Shadow, Inner Shadow, Color Overlay, Gradient Overlay, or Stroke on a layer.
 // A layer that uses that stores its effects in an 'lmfx' block instead of 'lfx2', with each kind as a list (like
 // 'dropShadowMulti'). These return every effect of that kind on the layer, single or listed, in Photoshop's order (the

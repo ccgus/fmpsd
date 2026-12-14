@@ -70,6 +70,9 @@ static double FMPSDGradientOverlayDouble(NSDictionary *atts, NSString *key, doub
     else if ([type isEqualToString:@"Dmnd"]) {
         return FMPSDGradientOverlayStyleDiamond;
     }
+    else if ([type isEqualToString:@"shapeburst"]) {
+        return FMPSDGradientOverlayStyleShapeBurst;
+    }
 
     return FMPSDGradientOverlayStyleLinear;
 }

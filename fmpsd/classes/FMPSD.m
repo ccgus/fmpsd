@@ -84,6 +84,7 @@ BOOL FMPSDPrintDebugInfo = NO;
         [self setBaseLayerGroup:[FMPSDLayer baseLayer]];
         _compressLayerData = YES;
         _dpi = 72.0;
+        _globalLightAltitude = 30;
 	}
     
 	return self;
@@ -189,6 +190,23 @@ BOOL FMPSDPrintDebugInfo = NO;
     NSData *data = [[NSData alloc] initWithBase64Encoding:s];
     
     return data;
+}
+
+- (FMPSDPattern *)patternWithIdentifier:(NSString *)identifier name:(NSString *)name {
+    
+    for (FMPSDPattern *pattern in _patterns) {
+        if (identifier && [[pattern identifier] isEqualToString:identifier]) {
+            return pattern;
+        }
+    }
+    
+    for (FMPSDPattern *pattern in _patterns) {
+        if (name && [[pattern name] isEqualToString:name]) {
+            return pattern;
+        }
+    }
+    
+    return nil;
 }
 
 - (CGColorSpaceRef)colorSpace {
@@ -691,6 +709,10 @@ BOOL FMPSDPrintDebugInfo = NO;
             _globalLightAngle = [stream readSInt32];
             FMPSDDebug(@"Global light angle: %d", _globalLightAngle);
         }
+        else if (uID == 1049 && sizeofdata == 4) { // global light altitude
+            _globalLightAltitude = [stream readSInt32];
+            FMPSDDebug(@"Global light altitude: %d", _globalLightAltitude);
+        }
         else if (uID == 1050) { // slices
             _slices = [stream readDataOfLength:sizeofdata];
         }
@@ -771,6 +793,10 @@ BOOL FMPSDPrintDebugInfo = NO;
                 if (![self readLayersFromStream:stream error:err] || [stream location] > blockEnd) {
                     return NO;
                 }
+            }
+            else if (key == 'Patt' || key == 'Pat2' || key == 'Pat3') {
+                NSArray *patterns = [FMPSDPattern patternsFromStream:stream length:sectionLength psd:self];
+                [self setPatterns:[(_patterns ? _patterns : @[]) arrayByAddingObjectsFromArray:patterns]];
             }
             // Global tagged blocks are padded to a multiple of four bytes.
             long paddedEnd = blockEnd + ((4 - (sectionLength % 4)) % 4);

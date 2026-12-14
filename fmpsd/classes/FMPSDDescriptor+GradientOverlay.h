@@ -16,6 +16,7 @@ typedef NS_ENUM(NSInteger, FMPSDGradientOverlayStyle) {
     FMPSDGradientOverlayStyleAngle,      // 'Angl'
     FMPSDGradientOverlayStyleReflected,  // 'Rflc'
     FMPSDGradientOverlayStyleDiamond,    // 'Dmnd'
+    FMPSDGradientOverlayStyleShapeBurst, // 'shapeburst', which only strokes have.
 };
 
 // Call these methods on the GrFl descriptor returned by FMPSDLayer's -gradientOverlay.

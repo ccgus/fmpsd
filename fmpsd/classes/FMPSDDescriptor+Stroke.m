@@ -8,6 +8,7 @@
 #import "FMPSDDescriptor+Stroke.h"
 #import "FMPSD.h"
 #import "FMPSDGradient.h"
+#import "FMPSDDescriptor+PatternOverlay.h"
 
 // This lives in FMPSDGradient.m.
 @interface FMPSDGradient (FMPSDStrokePrivate)
@@ -113,6 +114,48 @@ static NSString *FMPSDStrokeEnumString(NSDictionary *atts, NSString *key) {
     [gradient loadDescriptor:grad];
 
     return gradient;
+}
+
+// A gradient stroke stores its settings with the same keys as a Gradient Overlay.
+- (FMPSDGradientOverlayStyle)strokeGradientStyle {
+    return [self gradientOverlayStyle];
+}
+
+- (double)strokeGradientAngle {
+    return [self gradientOverlayAngle];
+}
+
+- (double)strokeGradientScale {
+    return [self gradientOverlayScale];
+}
+
+- (BOOL)strokeGradientReversed {
+    return [self gradientOverlayReversed];
+}
+
+- (BOOL)strokeGradientAlignedWithLayer {
+    return [self gradientOverlayAlignedWithLayer];
+}
+
+- (CGPoint)strokeGradientOffset {
+    return [self gradientOverlayOffset];
+}
+
+// A pattern stroke stores its pattern with the same keys as a Pattern Overlay.
+- (FMPSDPattern *)strokePattern {
+    return [self patternOverlayPattern];
+}
+
+- (NSString *)strokePatternName {
+    return [self patternOverlayPatternName];
+}
+
+- (double)strokePatternScale {
+    return [self patternOverlayScale];
+}
+
+- (CGPoint)strokePatternPhase {
+    return [self patternOverlayPhase];
 }
 
 @end

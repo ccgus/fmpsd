@@ -2653,6 +2653,73 @@ static inline float FMPSDFloatAtIndex(const char *plane, size_t index) {
     return nil;
 }
 
+- (BOOL)hasSatin {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *satin = [[_layerEffects attributes] objectForKey:@"ChFX"];
+    if (satin && [satin isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[satin attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)satin {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *satin = [[_layerEffects attributes] objectForKey:@"ChFX"];
+    if (satin && [satin isKindOfClass:[FMPSDDescriptor class]]) {
+        return satin;
+    }
+    
+    return nil;
+}
+
+- (BOOL)hasBevel {
+    if (!_layerEffects) {
+        return NO;
+    }
+    
+    FMPSDDescriptor *bevel = [[_layerEffects attributes] objectForKey:@"ebbl"];
+    if (bevel && [bevel isKindOfClass:[FMPSDDescriptor class]]) {
+        NSNumber *enabled = [[bevel attributes] objectForKey:@"enab"];
+        return [enabled boolValue];
+    }
+    
+    return NO;
+}
+
+- (FMPSDDescriptor *)bevel {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *bevel = [[_layerEffects attributes] objectForKey:@"ebbl"];
+    if (bevel && [bevel isKindOfClass:[FMPSDDescriptor class]]) {
+        return bevel;
+    }
+    
+    return nil;
+}
+
+- (FMPSDDescriptor *)patternOverlay {
+    if (!_layerEffects) {
+        return nil;
+    }
+    
+    FMPSDDescriptor *pattern = [[_layerEffects attributes] objectForKey:@"patternFill"];
+    if (pattern && [pattern isKindOfClass:[FMPSDDescriptor class]]) {
+        return pattern;
+    }
+    
+    return nil;
+}
+
 - (NSArray<FMPSDDescriptor *> *)layerEffectsWithKey:(NSString *)singleKey multiKey:(NSString *)multiKey {
     
     NSMutableArray *effects = [NSMutableArray array];

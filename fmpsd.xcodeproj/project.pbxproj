@@ -43,11 +43,19 @@
 		FE4894CAD942606ED72FD7AE /* FMPSDDescriptor+Stroke.m in Sources */ = {isa = PBXBuildFile; fileRef = 578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */; };
 		0A6F1C2E4B7D41E2A9C30001 /* FMPSDDescriptor+OuterGlow.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30004 /* FMPSDDescriptor+OuterGlow.m */; };
 		0A6F1C2E4B7D41E2A9C30101 /* FMPSDDescriptor+InnerGlow.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30104 /* FMPSDDescriptor+InnerGlow.m */; };
+		0A6F1C2E4B7D41E2A9C30201 /* FMPSDDescriptor+Satin.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30204 /* FMPSDDescriptor+Satin.m */; };
+		0A6F1C2E4B7D41E2A9C30301 /* FMPSDDescriptor+Bevel.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30304 /* FMPSDDescriptor+Bevel.m */; };
+		0A6F1C2E4B7D41E2A9C30501 /* FMPSDPattern.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30504 /* FMPSDPattern.m */; };
+		0A6F1C2E4B7D41E2A9C30401 /* FMPSDDescriptor+PatternOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30404 /* FMPSDDescriptor+PatternOverlay.m */; };
 		F04C01000000000000000002 /* FMPSDDescriptor+ColorOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C01000000000000000004 /* FMPSDDescriptor+ColorOverlay.m */; };
 		4EF6F7BB4778C48B9090C671 /* FMPSDDescriptor+GradientOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = 19A8009E17D075836F31361A /* FMPSDDescriptor+GradientOverlay.m */; };
 		2FF99B927922C919923BCF2D /* FMPSDDescriptor+Stroke.m in Sources */ = {isa = PBXBuildFile; fileRef = 578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */; };
 		0A6F1C2E4B7D41E2A9C30002 /* FMPSDDescriptor+OuterGlow.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30004 /* FMPSDDescriptor+OuterGlow.m */; };
 		0A6F1C2E4B7D41E2A9C30102 /* FMPSDDescriptor+InnerGlow.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30104 /* FMPSDDescriptor+InnerGlow.m */; };
+		0A6F1C2E4B7D41E2A9C30202 /* FMPSDDescriptor+Satin.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30204 /* FMPSDDescriptor+Satin.m */; };
+		0A6F1C2E4B7D41E2A9C30302 /* FMPSDDescriptor+Bevel.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30304 /* FMPSDDescriptor+Bevel.m */; };
+		0A6F1C2E4B7D41E2A9C30502 /* FMPSDPattern.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30504 /* FMPSDPattern.m */; };
+		0A6F1C2E4B7D41E2A9C30402 /* FMPSDDescriptor+PatternOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F1C2E4B7D41E2A9C30404 /* FMPSDDescriptor+PatternOverlay.m */; };
 		F04C02000000000000000001 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 		F04C02000000000000000002 /* FMPSDDescriptor+InnerShadow.m in Sources */ = {isa = PBXBuildFile; fileRef = F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */; };
 /* End PBXBuildFile section */
@@ -108,8 +116,16 @@
 		578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+Stroke.m"; path = "classes/FMPSDDescriptor+Stroke.m"; sourceTree = "<group>"; };
 		0A6F1C2E4B7D41E2A9C30003 /* FMPSDDescriptor+OuterGlow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+OuterGlow.h"; path = "classes/FMPSDDescriptor+OuterGlow.h"; sourceTree = "<group>"; };
 		0A6F1C2E4B7D41E2A9C30103 /* FMPSDDescriptor+InnerGlow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+InnerGlow.h"; path = "classes/FMPSDDescriptor+InnerGlow.h"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30203 /* FMPSDDescriptor+Satin.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+Satin.h"; path = "classes/FMPSDDescriptor+Satin.h"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30303 /* FMPSDDescriptor+Bevel.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+Bevel.h"; path = "classes/FMPSDDescriptor+Bevel.h"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30503 /* FMPSDPattern.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDPattern.h"; path = "classes/FMPSDPattern.h"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30403 /* FMPSDDescriptor+PatternOverlay.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+PatternOverlay.h"; path = "classes/FMPSDDescriptor+PatternOverlay.h"; sourceTree = "<group>"; };
 		0A6F1C2E4B7D41E2A9C30004 /* FMPSDDescriptor+OuterGlow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+OuterGlow.m"; path = "classes/FMPSDDescriptor+OuterGlow.m"; sourceTree = "<group>"; };
 		0A6F1C2E4B7D41E2A9C30104 /* FMPSDDescriptor+InnerGlow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+InnerGlow.m"; path = "classes/FMPSDDescriptor+InnerGlow.m"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30204 /* FMPSDDescriptor+Satin.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+Satin.m"; path = "classes/FMPSDDescriptor+Satin.m"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30304 /* FMPSDDescriptor+Bevel.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+Bevel.m"; path = "classes/FMPSDDescriptor+Bevel.m"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30504 /* FMPSDPattern.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDPattern.m"; path = "classes/FMPSDPattern.m"; sourceTree = "<group>"; };
+		0A6F1C2E4B7D41E2A9C30404 /* FMPSDDescriptor+PatternOverlay.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+PatternOverlay.m"; path = "classes/FMPSDDescriptor+PatternOverlay.m"; sourceTree = "<group>"; };
 		F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "FMPSDDescriptor+InnerShadow.h"; path = "classes/FMPSDDescriptor+InnerShadow.h"; sourceTree = "<group>"; };
 		F04C02000000000000000004 /* FMPSDDescriptor+InnerShadow.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = "FMPSDDescriptor+InnerShadow.m"; path = "classes/FMPSDDescriptor+InnerShadow.m"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -203,8 +219,16 @@
 				578A0A5AADE7581351A1C29F /* FMPSDDescriptor+Stroke.m */,
 				0A6F1C2E4B7D41E2A9C30003 /* FMPSDDescriptor+OuterGlow.h */,
 				0A6F1C2E4B7D41E2A9C30103 /* FMPSDDescriptor+InnerGlow.h */,
+				0A6F1C2E4B7D41E2A9C30203 /* FMPSDDescriptor+Satin.h */,
+				0A6F1C2E4B7D41E2A9C30303 /* FMPSDDescriptor+Bevel.h */,
+				0A6F1C2E4B7D41E2A9C30503 /* FMPSDPattern.h */,
+				0A6F1C2E4B7D41E2A9C30403 /* FMPSDDescriptor+PatternOverlay.h */,
 				0A6F1C2E4B7D41E2A9C30004 /* FMPSDDescriptor+OuterGlow.m */,
 				0A6F1C2E4B7D41E2A9C30104 /* FMPSDDescriptor+InnerGlow.m */,
+				0A6F1C2E4B7D41E2A9C30204 /* FMPSDDescriptor+Satin.m */,
+				0A6F1C2E4B7D41E2A9C30304 /* FMPSDDescriptor+Bevel.m */,
+				0A6F1C2E4B7D41E2A9C30504 /* FMPSDPattern.m */,
+				0A6F1C2E4B7D41E2A9C30404 /* FMPSDDescriptor+PatternOverlay.m */,
 				780716CE34357AC83DE62592 /* FMPSDDescriptor+DropShadow.h */,
 				EA67EED036DB969B08F518C9 /* FMPSDDescriptor+DropShadow.m */,
 				F04C02000000000000000003 /* FMPSDDescriptor+InnerShadow.h */,
@@ -341,6 +365,10 @@
 				2FF99B927922C919923BCF2D /* FMPSDDescriptor+Stroke.m in Sources */,
 				0A6F1C2E4B7D41E2A9C30002 /* FMPSDDescriptor+OuterGlow.m in Sources */,
 				0A6F1C2E4B7D41E2A9C30102 /* FMPSDDescriptor+InnerGlow.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30202 /* FMPSDDescriptor+Satin.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30302 /* FMPSDDescriptor+Bevel.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30502 /* FMPSDPattern.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30402 /* FMPSDDescriptor+PatternOverlay.m in Sources */,
 				CC2F3EB63071805000E74499 /* FMPSDStream.m in Sources */,
 				CC2F3EB73071805000E74499 /* FMPSDTextEngineParser.m in Sources */,
 				CC2F3EAF3071803D00E74499 /* FMPSD.m in Sources */,
@@ -370,6 +398,10 @@
 				FE4894CAD942606ED72FD7AE /* FMPSDDescriptor+Stroke.m in Sources */,
 				0A6F1C2E4B7D41E2A9C30001 /* FMPSDDescriptor+OuterGlow.m in Sources */,
 				0A6F1C2E4B7D41E2A9C30101 /* FMPSDDescriptor+InnerGlow.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30201 /* FMPSDDescriptor+Satin.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30301 /* FMPSDDescriptor+Bevel.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30501 /* FMPSDPattern.m in Sources */,
+				0A6F1C2E4B7D41E2A9C30401 /* FMPSDDescriptor+PatternOverlay.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

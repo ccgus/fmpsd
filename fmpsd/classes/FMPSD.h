@@ -13,6 +13,7 @@
 #import <Accelerate/Accelerate.h>
 #import "FMPSDLayer.h"
 #import "FMPSDUtils.h"
+#import "FMPSDPattern.h"
 
 #ifdef DEBUG
 #ifndef debug
@@ -104,6 +105,13 @@ extern BOOL FMPSDPrintDebugInfo;
 @property (retain) FMPSDLayer *baseLayerGroup;
 @property (assign) BOOL compressLayerData;
 @property (assign) int32_t globalLightAngle;
+@property (assign) int32_t globalLightAltitude; // Degrees. 30, Photoshop's default, when the file doesn't have one.
+
+// The patterns layer effects use, from the document's 'Patt', 'Pat2' and 'Pat3' blocks.
+@property (strong) NSArray<FMPSDPattern *> *patterns;
+
+// The pattern with the identifier, or if there isn't one, the first one with the name. Either can be nil.
+- (FMPSDPattern *)patternWithIdentifier:(NSString *)identifier name:(NSString *)name;
 @property (retain) NSArray<FMPSDGuide*> *guides;
 
 // Alpha and spot channels in the composite image data past the color channels and transparency, in file order. Each

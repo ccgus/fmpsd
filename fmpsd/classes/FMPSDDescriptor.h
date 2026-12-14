@@ -34,4 +34,9 @@
 // Without a document the component is returned unchanged.
 - (CGFloat)encodedColorComponent:(CGFloat)component;
 
+// The points of the contour (a 'ShpC' descriptor, as layer effects use) in the attribute key, in order. Each is a
+// dictionary with "x" and "y" (0–255) and "corner" (a BOOL, YES where the curve has a corner rather than going smoothly
+// through the point). A straight line from (0, 0) to (255, 255) when there's no contour.
+- (NSArray<NSDictionary *> *)contourPointsForKey:(NSString *)key;
+
 @end

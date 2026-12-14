@@ -496,6 +496,44 @@
     return [NSString stringWithFormat:@"%@:\n%@", [super description], [self attributes]];
 }
 
+- (NSArray<NSDictionary *> *)contourPointsForKey:(NSString *)key {
+    
+    NSArray *linear = @[@{@"x": @(0), @"y": @(0), @"corner": @(NO)}, @{@"x": @(255), @"y": @(255), @"corner": @(NO)}];
+    
+    FMPSDDescriptor *contour = [[self attributes] objectForKey:key];
+    if (![contour isKindOfClass:[FMPSDDescriptor class]]) {
+        return linear;
+    }
+    
+    NSArray *curve = [[contour attributes] objectForKey:@"Crv "];
+    if (![curve isKindOfClass:[NSArray class]]) {
+        return linear;
+    }
+    
+    NSMutableArray *points = [NSMutableArray array];
+    
+    for (FMPSDDescriptor *point in curve) {
+        
+        if (![point isKindOfClass:[FMPSDDescriptor class]]) {
+            continue;
+        }
+        
+        NSDictionary *atts = [point attributes];
+        id x = [atts objectForKey:@"Hrzn"];
+        id y = [atts objectForKey:@"Vrtc"];
+        
+        // "Cnty" (continuity) is only written, as NO, for corner points.
+        NSNumber *continuous = [atts objectForKey:@"Cnty"];
+        BOOL corner = continuous ? ![continuous boolValue] : NO;
+        
+        [points addObject:@{@"x": @([x isKindOfClass:[NSNumber class]] ? [x doubleValue] : 0),
+                            @"y": @([y isKindOfClass:[NSNumber class]] ? [y doubleValue] : 0),
+                            @"corner": @(corner)}];
+    }
+    
+    return [points count] >= 2 ? points : linear;
+}
+
 - (CGFloat)encodedColorComponent:(CGFloat)component {
     
     if (_psd) {
