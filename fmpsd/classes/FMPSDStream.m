@@ -255,21 +255,40 @@
         return @"";
     }
     
-    unichar *c = malloc(sizeof(unichar) * (size + 1));
+    // Make sure the whole string is actually there before allocating anything. This keeps a bogus size from
+    // overflowing (size + 1) or making a giant allocation, and since none of the readInt16 calls below can throw
+    // after this check, c can't leak.
+    if (![self hasLengthToRead:(NSUInteger)size * sizeof(unichar)]) {
+        
+        // No NSString local here: ARC won't release it when the exception unwinds, so it would leak.
+        NSLog(@"Buffer overrun, string of %d characters at location %ld runs past the end of %lu bytes", size, _location, (unsigned long)[_inputDataStream length]);
+        
+        [NSException raise:@"PSD Buffer Overrun" format:@"Buffer overrun, string of %d characters at location %ld runs past the end of %lu bytes", size, _location, (unsigned long)[_inputDataStream length]];
+        
+        return nil;
+    }
+    
+    unichar *c = malloc(sizeof(unichar) * ((size_t)size + 1));
+    
+    int32_t length = size;
     
     for (int32_t i = 0; i < size; i++) {
         c[i] = [self readInt16];
         
         if (c[i] == 0) {
-            size = i;
+            
+            // Stop the string at the null, but skip over whatever's left so the stream ends up past the whole string.
+            [self skipLength:(NSUInteger)(size - i - 1) * sizeof(unichar)];
+            
+            length = i;
             break;
         }
     }
     
     
-    c[size] = 0;
+    c[length] = 0;
     
-    NSString *s = [[NSString alloc] initWithCharacters:c length:size];
+    NSString *s = [[NSString alloc] initWithCharacters:c length:length];
     
     free(c);
     
@@ -322,7 +341,7 @@
     
     free(c);
     
-    FMAssert([s length] == size);
+    // No length assert here: %s stops at the first null, so a string with a null in it comes back shorter than size, which is fine.
     
     return s;
 }

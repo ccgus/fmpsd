@@ -19,41 +19,41 @@ extern BOOL FMPSDPrintDebugInfo;
 // Like FMPSDDecodeRLE, but for a single line, and it won't read past srcLength or write past dstLength.
 // Returns NO if the data would run past either end.
 static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, size_t dstLength) {
-
+    
     size_t sindex = 0;
     size_t dindex = 0;
-
+    
     while (sindex < srcLength) {
-
+        
         int n = (int8_t)src[sindex++];
-
+        
         if (n < 0) {
-
+            
             n = 1 - n;
-
+            
             if ((sindex >= srcLength) || (dindex + n > dstLength)) {
                 return NO;
             }
-
+            
             char b = src[sindex++];
-
+            
             memset(dst + dindex, b, n);
             dindex += n;
         }
         else {
-
+            
             n = n + 1;
-
+            
             if ((sindex + n > srcLength) || (dindex + n > dstLength)) {
                 return NO;
             }
-
+            
             memcpy(dst + dindex, src + sindex, n);
             dindex += n;
             sindex += n;
         }
     }
-
+    
     return YES;
 }
 
@@ -287,7 +287,11 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
     long brushEndLocation = [stream location] + sectionLength;
     
     uint8_t stringLength = [stream readInt8];
-    assert(stringLength == 36);
+    
+    // Photoshop's brush IDs are always 36 characters, but we read the length from the file and skip relative to it, so other lengths are fine.
+    if (stringLength != 36) {
+        FMPSDDebug(@"Unexpected brush ID length: %d", stringLength);
+    }
     
     NSString *idString = [stream readPSDStringOfLength:stringLength];
     
@@ -324,31 +328,53 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
     int32_t r = [stream readSInt32];
     uint16_t depth = [stream readInt16];
     uint8_t compressionType  = [stream readInt8];
-
+    
     FMPSDDebug(@"%d %d %d %d, depth: %d, comp: %d", t, l, b, r, depth, compressionType);
-
-    assert(depth == 8);
-    assert(compressionType == 1 || compressionType == 0);
-
+    
+    if ((depth != 8) && (depth != 16)) {
+        
+        NSString *s = [NSString stringWithFormat:@"Unsupported brush depth in ABR file: %d", depth];
+        NSLog(@"%@", s);
+        if (err) {
+            *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
+        }
+        
+        return NO;
+    }
+    
+    if ((compressionType != 0) && (compressionType != 1)) { // 0 = raw, 1 = RLE
+        
+        NSString *s = [NSString stringWithFormat:@"Unsupported brush compression type in ABR file: %d", compressionType];
+        NSLog(@"%@", s);
+        if (err) {
+            *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
+        }
+        
+        return NO;
+    }
+    
     // Do the math in 64 bits so that crazy bounds can't overflow, and make sure we've got a sane size before allocating anything.
     int64_t signedWidth  = (int64_t)r - (int64_t)l;
     int64_t signedHeight = (int64_t)b - (int64_t)t;
-
+    
     if ((signedWidth <= 0) || (signedHeight <= 0) || (signedWidth > FMABRMaxBrushDimension) || (signedHeight > FMABRMaxBrushDimension)) {
-
+        
         NSString *s = [NSString stringWithFormat:@"Invalid brush bounds in ABR file: %d %d %d %d", t, l, b, r];
         NSLog(@"%@", s);
         if (err) {
             *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
         }
-
+        
         return NO;
     }
-
+    
     size_t width  = (size_t)signedWidth;
     size_t height = (size_t)signedHeight;
-
-    size_t bitmapDataLength = width * height;
+    
+    // 16 bit brushes are stored as big endian samples. We read them as bytes here, and then convert them to 8 bit below.
+    size_t bytesPerPixel    = depth / 8;
+    size_t rowBytes         = width * bytesPerPixel;
+    size_t bitmapDataLength = rowBytes * height;
     
     NSMutableData *bitmap = nil;
     
@@ -365,42 +391,58 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
         }
         
         
-        bitmap = [NSMutableData dataWithLength:sizeof(char) * (width * height)];
+        bitmap = [NSMutableData dataWithLength:sizeof(char) * bitmapDataLength];
         char *buffer = [bitmap mutableBytes];
-        char *source = [[NSMutableData dataWithLength:sizeof(char) * (width * 2)] mutableBytes];
+        char *source = [[NSMutableData dataWithLength:sizeof(char) * (rowBytes * 2)] mutableBytes];
         
-        int pos = 0;
+        size_t pos = 0;
         int lineIndex = 0;
         for (uint32_t i = 0; i < height; i++) {
             uint16_t len = lineLengths[lineIndex++];
-
+            
             // This used to be an FMAssert, which goes away in release builds- and then we'd read past the end of source.
-            if (len > (width * 2)) {
-
-                NSString *s = [NSString stringWithFormat:@"Invalid RLE line length in ABR file: %d (width %zu)", len, width];
+            if (len > (rowBytes * 2)) {
+                
+                NSString *s = [NSString stringWithFormat:@"Invalid RLE line length in ABR file: %d (row bytes %zu)", len, rowBytes];
                 NSLog(@"%@", s);
                 if (err) {
                     *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
                 }
-
+                
                 return NO;
             }
-
+            
             [stream readChars:(char*)source maxLength:len];
-
-            if (!FMABRDecodeRLELine(source, len, buffer + pos, width)) {
-
+            
+            if (!FMABRDecodeRLELine(source, len, buffer + pos, rowBytes)) {
+                
                 NSString *s = [NSString stringWithFormat:@"Invalid RLE data in ABR file for line %u", i];
                 NSLog(@"%@", s);
                 if (err) {
                     *err = [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: s}];
                 }
-
+                
                 return NO;
             }
-
-            pos += width;
+            
+            pos += rowBytes;
         }
+    }
+    
+    if (bitmap && (depth == 16)) {
+        
+        // The rest of the brush code (and Acorn) wants 8 bit grayscale, so scale each big endian 16 bit sample down to 8 bits.
+        size_t pixelCount = width * height;
+        NSMutableData *eightBitBitmap = [NSMutableData dataWithLength:pixelCount];
+        uint8_t *dst = [eightBitBitmap mutableBytes];
+        const uint8_t *src = [bitmap bytes];
+        
+        for (size_t i = 0; i < pixelCount; i++) {
+            uint32_t value = ((uint32_t)src[i * 2] << 8) | src[(i * 2) + 1];
+            dst[i] = (uint8_t)(((value * 255) + 32767) / 65535);
+        }
+        
+        bitmap = eightBitBitmap;
     }
     
     if (bitmap) {
