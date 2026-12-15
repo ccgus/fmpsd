@@ -16,7 +16,11 @@ extern BOOL FMPSDPrintDebugInfo;
 // Photoshop's own max document dimension for PSD. Brushes are a lot smaller than this in practice.
 #define FMABRMaxBrushDimension 30000
 
-// Like FMPSDDecodeRLE, but for a single line, and it won't read past srcLength or write past dstLength.
+static NSError *FMABRError(NSString *description) {
+    return [NSError errorWithDomain:@"8BPS" code:1 userInfo:@{NSLocalizedDescriptionKey: description}];
+}
+
+// PackBits decode of a single line. It won't read past srcLength or write past dstLength.
 // Returns NO if the data would run past either end.
 static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, size_t dstLength) {
     
@@ -71,24 +75,53 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
 + (id)brushesWithContetsOfURL:(NSURL*)fileURL error:(NSError *__autoreleasing *)err printDebugInfo:(BOOL)debugInfo {
     
     if (![[[NSFileManager alloc] init] fileExistsAtPath:[fileURL path]]) {
+        
+        if (err) {
+            
+            NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+            
+            if (fileURL) {
+                [userInfo setObject:fileURL forKey:NSURLErrorKey];
+            }
+            
+            *err = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadNoSuchFileError userInfo:userInfo];
+        }
+        
         return nil;
     }
     
     
     FMABR *abr = [[self alloc] init];
     
+    // FMPSDPrintDebugInfo is a global, so only change it for the length of this call and put it back when we're done.
+    BOOL oldPrintDebugInfo = FMPSDPrintDebugInfo;
+    
     // defaults write com.flyingmeat.Acorn4 FMPSDDebug 1
     FMPSDPrintDebugInfo = debugInfo || [[NSUserDefaults standardUserDefaults] boolForKey:@"FMPSDDebug"];
     
+    // Not every failure in readDataAtURL: comes with an error, and exceptions don't either, so collect the error here and fill in a generic one if needed.
+    NSError *readError = nil;
+    BOOL success = NO;
+    
     @try {
-        
-        if (![abr readDataAtURL:fileURL error:err]) {
-            debug(@"%s:%d Not a valid ABR, returning nil.", __FUNCTION__, __LINE__);
-            return nil;
-        }
+        success = [abr readDataAtURL:fileURL error:&readError];
     }
     @catch (NSException *exception) {
         NSLog(@"%@", exception);
+        readError = FMABRError([NSString stringWithFormat:@"Could not read ABR file: %@", [exception reason]]);
+    }
+    @finally {
+        FMPSDPrintDebugInfo = oldPrintDebugInfo;
+    }
+    
+    if (!success) {
+        
+        debug(@"%s:%d Not a valid ABR, returning nil.", __FUNCTION__, __LINE__);
+        
+        if (err) {
+            *err = readError ? readError : FMABRError(@"Not a valid ABR file");
+        }
+        
         return nil;
     }
     
@@ -217,15 +250,52 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
     FMPSDCheckSig('8BIM', sig, stream, err);
     FMPSDCheckSig('desc', sig, stream, err);
     
-    [stream skipLength:30]; // beats the heck outa me
+    // The desc section is a length, a descriptor version (16), and then a descriptor: a unicode class name, a class ID,
+    // an item count, and then the items. The first item should be the 'Brsh' list.
+    // This used to just skip 30 bytes, which only worked when the class name was one character, and the class ID and key were four character IDs.
+    uint32_t descLength  = [stream readInt32];
+    uint32_t descVersion = [stream readInt32];
     
+    NSString *className = [stream readPSDString16];
     
-    FMPSDCheckSig('Brsh', sig, stream, err);
+    uint32_t classID = 0;
+    NSString *classIDString = [stream readPSDStringOrGetFourByteID:&classID];
+    
+    uint32_t itemCount = [stream readInt32];
+    
+    FMPSDDebug(@"desc length: %d version: %d class: '%@' id: '%@' / '%@' items: %d", descLength, descVersion, className, classIDString, FMPSDStringForHFSTypeCode(classID), itemCount);
+    
+    uint32_t keyID = 0;
+    NSString *keyString = [stream readPSDStringOrGetFourByteID:&keyID];
+    
+    if (!((keyID == 'Brsh') || [keyString isEqualToString:@"Brsh"])) {
+        
+        NSString *s = [NSString stringWithFormat:@"Expected 'Brsh' in ABR desc section, found '%@'", keyString ? keyString : FMPSDStringForHFSTypeCode(keyID)];
+        NSLog(@"%@", s);
+        if (err) {
+            *err = FMABRError(s);
+        }
+        
+        return NO;
+    }
+    
     FMPSDCheckSig('VlLs', sig, stream, err);
     
-    uint32_t brushInfoSectionCount = [stream readSInt32];
+    int32_t brushInfoSectionCount = [stream readSInt32];
     
-    for (NSUInteger i = 0; i < brushInfoSectionCount; i++) {
+    // Each entry starts with at least a four byte 'Objc' signature, so a count that's negative or more than the rest of the file could hold is bogus.
+    if ((brushInfoSectionCount < 0) || ![stream hasLengthToRead:(NSUInteger)brushInfoSectionCount * 4]) {
+        
+        NSString *s = [NSString stringWithFormat:@"Invalid brush settings count in ABR file: %d", brushInfoSectionCount];
+        NSLog(@"%@", s);
+        if (err) {
+            *err = FMABRError(s);
+        }
+        
+        return NO;
+    }
+    
+    for (int32_t i = 0; i < brushInfoSectionCount; i++) {
         
         FMPSDCheckSig('Objc', sig, stream, err);
         
@@ -299,16 +369,11 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
     
     [brush setSampledDataID:idString];
     
-    if (_versionVersion == 1) { // Elliptical, computed brush:
-        FMPSDDebug(@"reading computed brush");
+    if (_versionVersion == 1) { // Still a sampled brush, there's just a shorter (10 byte) header before the bounds.
+        FMPSDDebug(@"reading v6.1 sampled brush");
         
-        // this is all bs.
-        // 4 Miscellaneous. Ignored
-        // 2 Spacing: 0...999 where 0 = no spacing
-        // 2 Diameter: 1...999
-        // 2 Roundness: 0...100
-        // 2 Angle: -180...180
-        // 2 Hardness: 0...100
+        // The ABR docs say these 10 bytes are elliptical brush settings (misc, spacing, diameter, roundness, angle, hardness),
+        // but in v6.1 files they aren't. Nobody knows what they are, so skip them. GIMP does the same.
         
         [stream skipLength:10];
     }
@@ -452,8 +517,10 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
         CGContextRef ctx = CGBitmapContextCreate([bitmap mutableBytes], width, height, 8, width, cs, (CGBitmapInfo)kCGImageAlphaNone);
         
         if (!ctx) {
-            // FIXME: put an error in here.
             NSLog(@"%s:%d", __FUNCTION__, __LINE__);
+            if (err) {
+                *err = FMABRError([NSString stringWithFormat:@"Could not create a %zu x %zu bitmap for an ABR brush", width, height]);
+            }
             CGColorSpaceRelease(cs);
             return NO;
         }
@@ -461,8 +528,10 @@ static BOOL FMABRDecodeRLELine(const char *src, size_t srcLength, char *dst, siz
         CGImageRef img = CGBitmapContextCreateImage(ctx);
         
         if (!img) {
-            // FIXME: put an error in here.
             NSLog(@"%s:%d", __FUNCTION__, __LINE__);
+            if (err) {
+                *err = FMABRError([NSString stringWithFormat:@"Could not create a %zu x %zu image for an ABR brush", width, height]);
+            }
             CGColorSpaceRelease(cs);
             CGContextRelease(ctx);
             return NO;
