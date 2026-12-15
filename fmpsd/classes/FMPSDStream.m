@@ -329,7 +329,19 @@
 
 - (NSString*)readPSDStringOfLength:(uint32_t)size {
     
-    char *c = malloc(sizeof(char) * (size + 1));
+    // Make sure the whole string is actually there before allocating anything. This keeps a bogus size from
+    // overflowing (size + 1) or making a giant allocation, and since readChars can't throw after this check, c can't leak.
+    if (![self hasLengthToRead:size]) {
+        
+        // No NSString local here: ARC won't release it when the exception unwinds, so it would leak.
+        NSLog(@"Buffer overrun, string of %u bytes at location %ld runs past the end of %lu bytes", size, _location, (unsigned long)[_inputDataStream length]);
+        
+        [NSException raise:@"PSD Buffer Overrun" format:@"Buffer overrun, string of %u bytes at location %ld runs past the end of %lu bytes", size, _location, (unsigned long)[_inputDataStream length]];
+        
+        return nil;
+    }
+    
+    char *c = malloc(sizeof(char) * ((size_t)size + 1));
     
     NSInteger read = [self readChars:c maxLength:size];
     c[size] = 0;
