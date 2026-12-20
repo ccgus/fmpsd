@@ -1102,7 +1102,7 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 
                 //debug(@"_layerId: %d", _layerId);
             }
-            else if (tag == 'lsct') {
+            else if (tag == 'lsct' || tag == 'lsdk') { // 'lsdk' is the same as 'lsct', and Photoshop writes it for some nested groups.
                 
                 //debug(@"size: %d", size);
                 
