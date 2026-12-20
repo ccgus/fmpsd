@@ -1105,16 +1105,22 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
             else if (tag == 'lsct' || tag == 'lsdk') { // 'lsdk' is the same as 'lsct', and Photoshop writes it for some nested groups.
                 
                 //debug(@"size: %d", size);
-                
+
+                long sectionStartLocation = [stream location];
+
                 int type = [stream readInt32];
-                
-                if (sigSize == 12) {
+
+                // The blend mode is there when the block is 12 bytes or more. Newer versions of Photoshop add a 4 byte
+                // sub type after it, making it 16 bytes.
+                if (sigSize >= 12) {
                     FMPSDCheck8BIMSig(sig, stream, err);
                     _blendMode = [stream readInt32];
-                    
+
                     //debug(@"xxxxxxxxx: %@", FMPSDStringForHFSTypeCode(_blendMode));
-                    
+
                 }
+
+                [stream seekToLocation:sectionStartLocation + sigSize];
                 /*
                 else {
                     FMAssert(sizeof(uint32) == sigSize);
