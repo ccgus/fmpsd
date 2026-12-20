@@ -1141,11 +1141,13 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 }
             }
 
-            else if (tag == 'lfx2' || tag == 'lmfx') {
+            else if (tag == 'lfx2' || tag == 'lmfx' || tag == 'lfxs') {
                 // Object-based effects layer info (Photoshop CS6+)
                 // Format: version (uint32) + descriptorVersion (uint32) + descriptor
                 // 'lmfx' is the same, and is used when the layer has more than one of an effect. Its descriptor has
                 // lists like 'dropShadowMulti' in place of single effects like 'DrSh'.
+                // 'lfxs' is the same as 'lmfx', and Photoshop writes it for the effects on a group.
+                BOOL isMultiFX = (tag == 'lmfx' || tag == 'lfxs');
                 long lfx2StartLocation = [stream location];
 
                 uint32_t lfx2Version = [stream readInt32];
@@ -1155,9 +1157,9 @@ static NSString *FMPSDDescriptorStringForBlendMode(uint32_t blendMode) {
                 FMUnused(lfx2DescriptorVersion);
 
                 FMPSDDescriptor *effectsDescriptor = [FMPSDDescriptor descriptorWithStream:stream psd:_psd];
-                if (effectsDescriptor && (tag == 'lmfx' || ![self layerEffectsFromMultiFX])) {
+                if (effectsDescriptor && (isMultiFX || ![self layerEffectsFromMultiFX])) {
                     [self setLayerEffects:effectsDescriptor];
-                    [self setLayerEffectsFromMultiFX:(tag == 'lmfx')];
+                    [self setLayerEffectsFromMultiFX:isMultiFX];
                 }
 
                 long currentLoc = [stream location];
